@@ -48,6 +48,38 @@ h2,h3{margin:.2em 0 .4em}
 .review-bar{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#1f2a22;border:1px solid #35553f;color:#9ef0c0;font-weight:800;font-size:.95rem}
 .map-btn{margin-top:10px;background:rgba(20,15,11,.55);border-color:rgba(255,226,190,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #scr-map{gap:10px}
+/* 關卡地圖填滿整個螢幕：地圖鋪底，標題列浮在上方 */
+#scr-map.active{position:fixed;inset:0;z-index:5;padding:0!important;gap:0;background:#1b1511}
+body.has-hub #scr-map .map-top{padding-left:214px}
+#scr-map .map-top{position:absolute;left:0;right:0;top:0;z-index:4;padding:12px 16px 30px;background:linear-gradient(180deg,rgba(16,12,9,.86),rgba(16,12,9,.55) 60%,rgba(16,12,9,0));pointer-events:none}
+#scr-map .map-top>*{pointer-events:auto}
+#scr-map .map-top .map-btns{display:flex;gap:8px;flex:0 0 auto}
+#scr-map .map-top h2{font-size:1.35rem;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#scr-map .map-top p{color:#e3d3bf;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#scr-map .map-box{position:absolute;inset:0;height:auto;min-height:0;border:0;border-radius:0;touch-action:none;cursor:grab}
+#scr-map .map-box.dragging{cursor:grabbing}
+#scr-map .map-box::before{display:none}
+#btnMapGo{display:none}
+#scr-map.journey #btnMapGo{display:inline-flex}
+#scr-map.journey #btnMapHome{display:none}
+#btnMapGo.ready{animation:goPop .45s cubic-bezier(.3,1.6,.5,1)}
+#btnMapGo:disabled{opacity:.45}
+@keyframes goPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.map-node.next .ring{animation:nextPulse 1.6s ease-in-out infinite}
+@keyframes nextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.map-node.arrive .ring{animation:arrive .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes arrive{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+.map-sign.pop{animation:signPop .7s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes signPop{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+.next-glow{animation:glowBreath 1.6s ease-in-out infinite}
+@keyframes glowBreath{0%,100%{opacity:.35}50%{opacity:.8}}
+@media (max-width:600px){
+  body.has-hub #scr-map .map-top{padding-left:12px;padding-top:66px}
+  #scr-map .map-top h2{font-size:1.15rem}
+  #scr-map .map-top p{font-size:.8rem}
+  #scr-map .map-top .btn{min-height:42px;padding:6px 14px}
+}
+@media (prefers-reduced-motion:reduce){.map-node.next .ring,.next-glow{animation:none}}
 .map-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .map-top h2{margin:0;font-size:1.5rem}
 .map-top p{margin:2px 0 0;font-size:.9rem}
@@ -541,7 +573,7 @@ input[type=range]{touch-action:none}
 
   <!-- ===== 關卡地圖 ===== -->
   <section class="screen" id="scr-map">
-    <header class="map-top"><div><h2>關卡地圖</h2><p class="muted">點任一站直接練習；星星是這台裝置的最佳紀錄</p></div><button class="btn" id="btnMapHome">回首頁</button></header>
+    <header class="map-top"><div><h2 id="mapTitle">關卡地圖</h2><p class="muted" id="mapSub">點任一站，主廚會走過去開始練習</p></div><div class="map-btns"><button class="btn" id="btnMapHome">回首頁</button><button class="btn primary" id="btnMapGo">出發</button></div></header>
     <div class="map-box" id="mapBox"></div>
   </section>
 
@@ -959,7 +991,7 @@ const CONFIG = {
   },
 
   /* 左上角「返回理化實驗基地」按鈕要連到的網址（改成實驗基地首頁的網址） */
-  hubUrl: 'https://applemotocycle-collab.github.io/',
+  hubUrl: 'https://applemotocycle-collab.github.io/science/',
   hubLabel: '返回理化實驗基地',
 
   /* 主廚對話框：依「題型」顯示提示，避免和題目對不上（每次從該題型隨機挑一句） */
@@ -999,13 +1031,18 @@ const CONFIG = {
         { x: 488,  bottom: 335, w: 380, lx: 815,  ly: 100 },
         { x: 1340, bottom: 345, w: 390, lx: 1030, ly: 255 },
         { x: 1425, bottom: 655, w: 450, lx: 1405, ly: 690 },
-        { x: 865,  bottom: 860, w: 440, lx: 460,  ly: 700 } ] },
-      portrait: { w: 941, h: 1672, fs: 44, stations: [
+        { x: 865,  bottom: 860, w: 440, lx: 460,  ly: 700 } ],
+        /* 主廚走的步道（底圖像素）；stops＝起點與第 1～5 站在 route 中的位置 */
+        route: [[600, 650], [560, 480], [555, 345], [600, 268], [760, 258], [935, 245], [1060, 238], [1160, 330], [1170, 470], [1146, 626], [1170, 790], [1000, 858], [870, 845]],
+        stops: [0, 1, 3, 7, 9, 12] },
+      portrait: { w: 941, h: 1672, fs: 38, stations: [
         { x: 500, bottom: 320,  w: 380, lx: 250, ly: 330 },
         { x: 712, bottom: 650,  w: 460, lx: 700, ly: 652 },
         { x: 235, bottom: 960,  w: 460, lx: 240, ly: 975 },
         { x: 680, bottom: 1240, w: 450, lx: 730, ly: 1255 },
-        { x: 335, bottom: 1645, w: 490, lx: 760, ly: 1460 } ] }
+        { x: 335, bottom: 1645, w: 490, lx: 760, ly: 1460 } ],
+        route: [[440, 500], [470, 365], [470, 680], [430, 905], [470, 1120], [610, 1290], [640, 1450], [560, 1640], [380, 1652]],
+        stops: [0, 1, 2, 3, 4, 8] }
     },
     drawRoad: true,
     portrait:  [[96, 70], [262, 175], [96, 280], [262, 385], [96, 490]],
@@ -1163,6 +1200,8 @@ const Sound = (() => {
     select(t) { tone({ f: 523, type: 'triangle', t, d: 0.12, v: 0.2 }); tone({ f: 1046, t, d: 0.06, v: 0.07 }); noise({ t, d: 0.015, v: 0.05, f: 2500, q: 3 }); },
     toggle(t) { tone({ f: 660, type: 'triangle', t, d: 0.08, v: 0.16 }); tone({ f: 990, type: 'triangle', t: t + 0.05, d: 0.1, v: 0.12 }); },
     tick(t) { tone({ f: 2600, t, d: 0.022, v: 0.05 }); },
+    step(t) { noise({ t, d: 0.05, v: 0.07, type: 'lowpass', f: 700 }); tone({ f: 150, f2: 90, t, d: 0.05, v: 0.06 }); },
+    arrive(t) { bell(NOTE(79), t, 0.09, 0.8); bell(NOTE(84), t + 0.09, 0.1, 1.1); noise({ t, d: 0.2, v: 0.03, type: 'highpass', f: 6500 }); },
     hint(t) { bell(NOTE(84), t, 0.09, 0.9); bell(NOTE(88), t + 0.1, 0.08, 1.1); },
     start(t) { bell(NOTE(72), t, 0.1, 0.8); bell(NOTE(79), t + 0.08, 0.09, 1.0); tone({ f: 130.8, t, d: 0.5, v: 0.12, type: 'triangle', lp: 600 }); },
     sheet(t) { noise({ t, a: 0.06, d: 0.22, v: 0.05, f: 500, f2: 2600, q: 0.8 }); },
@@ -2073,7 +2112,14 @@ function playSingle(id) {   // 從地圖選一關單獨練習
   showIntro();
 }
 /* ---------- 關卡地圖 ---------- */
-function showMap() { show('scr-map'); drawMap(); }
+/* MAPS：地圖狀態。free＝自由選關；journey＝正式一局在兩關之間經過地圖 */
+const MAPS = { mode: 'free', from: -1, to: 0, walking: false, anim: null, cam: null, after: null };
+function showMap() { MAPS.mode = 'free'; MAPS.after = null; show('scr-map'); drawMap(); }
+/* 正式一局：從 fromId 站（-1＝起點）走到 toId 站，抵達後按「出發」進入關卡 */
+function showJourney(fromId, toId, after) {
+  Object.assign(MAPS, { mode: 'journey', from: fromId, to: toId, after, played: false });
+  show('scr-map'); drawMap();
+}
 function drawMap() {
   const box = $('#mapBox'); if (!box || !$('#scr-map').classList.contains('active')) return;
   const r = box.getBoundingClientRect(), wide = r.width > r.height * 1.15;
@@ -2120,43 +2166,222 @@ ${[0, 1, 2].map(k => `<path d="${starPath((k - 1) * (wide ? 24 : 18), ly - y + (
     n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 }
-/* 有美術底圖的地圖：建築圖放在底圖的平台上，站名做成小牌子放在旁邊的地板上 */
+/* 有美術底圖的地圖：地圖鋪滿螢幕（不足的方向可拖動，鏡頭會跟著主廚），
+ * 建築圖放在底圖的平台上，站名牌子放在旁邊；主廚沿著步道一站一站走。 */
+function stopMapAnim() { if (MAPS.anim) cancelAnimationFrame(MAPS.anim); MAPS.anim = null; MAPS.walking = false; }
+function mapProgress() {   // 已通過（至少 1 顆星）的站、下一個要挑戰的站
+  const best = Store.get('stars', {}) || {};
+  const ids = CONFIG.levels.map(L => L.id), cleared = ids.filter(id => (best[id] || 0) > 0);
+  const next = ids.find(id => !(best[id] > 0));
+  return { best, cleared, next: next === undefined ? null : next };
+}
 function drawArtMap(box, AL, bgArt) {
+  stopMapAnim();
   box.classList.add('has-art');
-  const best = Store.get('stars', {}) || {}, fs = AL.fs || 40;
-  const rb = box.getBoundingClientRect(), scale = Math.min(rb.width / AL.w, rb.height / AL.h) || 1;
-  const showSub = fs * 0.58 * scale >= 10.5;   // 螢幕上太小就不顯示副標，只留站名和星星
+  const scr = $('#scr-map'), journey = MAPS.mode === 'journey';
+  scr.classList.toggle('journey', journey);
+  const { best, cleared, next } = mapProgress(), fs = AL.fs || 40;
+  const idxOf = id => CONFIG.levels.findIndex(L => L.id === id);
+  /* 標題列文字 */
+  const goBtn = $('#btnMapGo');
+  if (journey) {
+    const L = CONFIG.levels[idxOf(MAPS.to)], n = G.levels.findIndex(l => l.id === MAPS.to) + 1;
+    $('#mapTitle').textContent = MAPS.from < 0 ? '主廚出發！' : `前往第 ${n} 關`;
+    $('#mapSub').textContent = `第 ${L.id} 站・${L.title}`;
+    goBtn.textContent = MAPS.from < 0 ? '進入第 1 關' : `進入第 ${n} 關`;
+  } else {
+    $('#mapTitle').textContent = '關卡地圖';
+    $('#mapSub').textContent = next ? '點任一站，主廚會走過去開始練習' : '五站全部通過！點任一站再挑戰三星';
+  }
+  /* 鋪滿螢幕：以 cover 方式決定看得到的範圍 */
+  const rb = box.getBoundingClientRect(), bw = rb.width || 1, bh = rb.height || 1;
+  const sc = Math.max(bw / AL.w, bh / AL.h), vw = bw / sc, vh = bh / sc;
+  const showSub = fs * 0.58 * sc >= 12;   // 螢幕上太小就不顯示副標
   const starPath = (cx, cy, rr) => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? rr * 0.45 : rr; d += (k ? 'L' : 'M') + (cx + q * Math.cos(a)).toFixed(1) + ' ' + (cy + q * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+  /* 步道：Catmull-Rom 平滑曲線穿過 route 各點 */
+  const R = AL.route || [], stops = AL.stops || [];
+  let road = R.length ? `M${R[0][0]} ${R[0][1]}` : '';
+  for (let i = 0; i < R.length - 1; i++) {
+    const p0 = R[Math.max(0, i - 1)], p1 = R[i], p2 = R[i + 1], p3 = R[Math.min(R.length - 1, i + 2)];
+    road += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]} ${p2[1]}`;
+  }
   const order = CONFIG.levels.map((L, i) => [L, AL.stations[i]]).filter(([, p]) => p).sort((a, b) => a[1].bottom - b[1].bottom);   // 後面的先畫，前面的蓋在上面
-  let arts = '', signs = '';
+  const target = journey ? MAPS.to : next;   // 發光提示的站
+  let glow = '', arts = '', signs = '';
   order.forEach(([L, p]) => {
-    const st = best[L.id] || 0, src = ARTX('mapStation' + L.id), h = p.w * 0.914;
-    arts += `<g class="map-node" role="button" tabindex="0" data-id="${L.id}" aria-label="第 ${L.id} 站 ${L.title}，最佳 ${st} 顆星"><g class="ring">${src
+    const st = best[L.id] || 0, src = ARTX('mapStation' + L.id), h = p.w * 0.914, isT = L.id === target;
+    if (isT) glow = `<ellipse class="next-glow" cx="${p.x}" cy="${p.bottom - h * 0.06}" rx="${p.w * 0.5}" ry="${p.w * 0.16}" fill="url(#nextGlow)"/>`;
+    arts += `<g class="map-node${isT ? ' next' : ''}" role="button" tabindex="0" data-id="${L.id}" aria-label="第 ${L.id} 站 ${L.title}，最佳 ${st} 顆星"><g class="ring">${src
       ? `<image href="${src}" x="${p.x - p.w / 2}" y="${p.bottom - h}" width="${p.w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`
       : `<circle cx="${p.x}" cy="${p.bottom - h / 2}" r="${p.w * 0.3}" fill="#2e251f" stroke="#ffc857" stroke-width="6"/><text x="${p.x}" y="${p.bottom - h / 2 + fs * 0.4}" text-anchor="middle" style="font-size:${fs * 1.4}px;font-weight:900;fill:#ffc857">${L.id}</text>`}</g></g>`;
     const y1 = p.ly + fs * 0.95, y2 = y1 + fs * 1.15, y3 = y2 + (showSub ? fs * 0.85 : 0), ys = y3 + fs * (showSub ? 0.75 : 0.35);
     signs += `<g class="map-node map-sign" role="button" tabindex="-1" data-id="${L.id}" aria-hidden="true">
-<rect class="sign-bg" rx="${fs * 0.45}" fill="#14100d" fill-opacity=".78" stroke="${st ? '#ffc857' : '#8a7663'}" stroke-opacity=".8" stroke-width="${fs * 0.07}"/>
-<text x="${p.lx}" y="${y1}" text-anchor="middle" style="font-size:${fs * 0.62}px;font-weight:900;fill:#ffc857;letter-spacing:.08em">第 ${L.id} 站</text>
+<rect class="sign-bg" rx="${fs * 0.45}" fill="#14100d" fill-opacity=".8" stroke="${isT ? '#ff8a3d' : st ? '#ffc857' : '#8a7663'}" stroke-opacity=".9" stroke-width="${fs * (isT ? 0.1 : 0.07)}"/>
+<text x="${p.lx}" y="${y1}" text-anchor="middle" style="font-size:${fs * 0.62}px;font-weight:900;fill:${isT ? '#ffb27a' : '#ffc857'};letter-spacing:.08em">第 ${L.id} 站${isT ? (journey ? '・目的地' : '・下一站') : ''}</text>
 <text x="${p.lx}" y="${y2}" text-anchor="middle" style="font-size:${fs}px;font-weight:900;fill:#f8efe4">${L.title}</text>
 ${showSub ? `<text x="${p.lx}" y="${y3}" text-anchor="middle" style="font-size:${fs * 0.58}px;font-weight:700;fill:#d9c9b4">${L.tier}・${L.subtitle}</text>` : ''}
-${[0, 1, 2].map(k => `<path d="${starPath(p.lx + (k - 1) * fs * 0.7, ys + fs * 0.3, fs * 0.3)}" fill="${k < st ? '#ffc857' : '#4a3d33'}" stroke="#14100d" stroke-width="${fs * 0.04}"/>`).join('')}
+${[0, 1, 2].map(k => `<path class="sg-star" d="${starPath(p.lx + (k - 1) * fs * 0.7, ys + fs * 0.3, fs * 0.3)}" fill="${k < st ? '#ffc857' : '#4a3d33'}" stroke="#14100d" stroke-width="${fs * 0.04}"/>`).join('')}
 </g>`;
   });
-  box.innerHTML = `<svg viewBox="0 0 ${AL.w} ${AL.h}" preserveAspectRatio="xMidYMid meet" aria-label="關卡地圖"><image href="${bgArt}" x="0" y="0" width="${AL.w}" height="${AL.h}" preserveAspectRatio="xMidYMid slice"/>${arts}${signs}</svg>`;
+  const rc = fs * 1.35, chefSrc = ARTX('normal');   // 主廚頭像半徑
+  const roadW = fs * 0.62;
+  box.innerHTML = `<svg viewBox="0 0 ${vw.toFixed(1)} ${vh.toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-label="關卡地圖">
+<defs><radialGradient id="nextGlow"><stop offset="0" stop-color="#ffb347" stop-opacity=".85"/><stop offset=".6" stop-color="#ff8a3d" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+<clipPath id="chefClip"><circle cx="0" cy="${-rc - fs * 0.35}" r="${rc - fs * 0.12}"/></clipPath></defs>
+<g id="mapCam">
+<image href="${bgArt}" x="0" y="0" width="${AL.w}" height="${AL.h}" preserveAspectRatio="xMidYMid slice"/>
+${road ? `<path d="${road}" fill="none" stroke="#120d0a" stroke-opacity=".45" stroke-width="${roadW * 1.7}" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="${road}" fill="none" stroke="#f1dcbc" stroke-opacity=".5" stroke-width="${roadW * 0.42}" stroke-dasharray="${roadW * 0.05} ${roadW * 0.9}" stroke-linecap="round"/>
+<path id="mapTrail" d="${road}" fill="none" stroke="#ffc857" stroke-width="${roadW * 0.55}" stroke-dasharray="${roadW * 0.05} ${roadW * 0.9}" stroke-linecap="round" style="filter:drop-shadow(0 0 ${fs * 0.25}px rgba(255,180,70,.9))"/>
+<path id="mapRoad" d="${road}" fill="none" stroke="none"/>` : ''}
+${glow}${arts}${signs}
+<g id="mapFx"></g>
+${R.length ? `<g id="mapChef" style="pointer-events:none"><g id="chefBody">
+<ellipse id="chefShadow" cx="0" cy="0" rx="${rc * 0.8}" ry="${rc * 0.26}" fill="#000" fill-opacity=".45"/>
+<g id="chefFig"><path d="M${-rc * 0.32} ${-fs * 0.6} L0 ${-fs * 0.05} L${rc * 0.32} ${-fs * 0.6} Z" fill="#ff8a3d" stroke="#2a1405" stroke-width="${fs * 0.06}"/>
+<circle cx="0" cy="${-rc - fs * 0.35}" r="${rc}" fill="#fff6e8" stroke="#ff8a3d" stroke-width="${fs * 0.16}"/>
+${chefSrc ? `<image href="${chefSrc}" x="${-rc}" y="${-rc * 2 - fs * 0.35}" width="${rc * 2}" height="${rc * 2}" clip-path="url(#chefClip)" preserveAspectRatio="xMidYMin slice"/>` : `<text y="${-rc - fs * 0.05}" text-anchor="middle" style="font-size:${rc}px;font-weight:900;fill:#2a1405">主廚</text>`}
+</g></g></g>` : ''}
+</g></svg>`;
   box.querySelectorAll('.map-sign').forEach(g => {   // 依文字實際寬度畫牌子底板
-    try { const bb = g.getBBox(), pad = fs * 0.4; const rc = g.querySelector('.sign-bg');
-      rc.setAttribute('x', bb.x - pad); rc.setAttribute('y', bb.y - pad * 0.7); rc.setAttribute('width', bb.width + pad * 2); rc.setAttribute('height', bb.height + pad * 1.4); } catch (e) {}
+    try { const bb = g.getBBox(), pad = fs * 0.4; const r = g.querySelector('.sign-bg');
+      r.setAttribute('x', bb.x - pad); r.setAttribute('y', bb.y - pad * 0.7); r.setAttribute('width', bb.width + pad * 2); r.setAttribute('height', bb.height + pad * 1.4);
+      /* 畫面比底圖窄時，牌子往內移，不要被切掉 */
+      const lo = (AL.w - vw) / 2 + fs * 0.4, hi = (AL.w + vw) / 2 - fs * 0.4, x0 = bb.x - pad, x1 = bb.x + bb.width + pad;
+      const dx = x0 < lo ? lo - x0 : x1 > hi ? hi - x1 : 0; if (dx) g.setAttribute('transform', `translate(${dx.toFixed(1)} 0)`); } catch (e) {}
   });
+  /* 步道長度：每一站在步道上的位置 */
+  const roadEl = box.querySelector('#mapRoad'), trail = box.querySelector('#mapTrail');
+  let total = 0, stopLen = [];
+  if (roadEl) {
+    try { total = roadEl.getTotalLength(); } catch (e) { total = 0; }
+    const samp = []; for (let i = 0; i <= 600; i++) { const l = total * i / 600, pt = roadEl.getPointAtLength(l); samp.push([l, pt.x, pt.y]); }
+    stopLen = stops.map(k => { const q = R[k]; let bl = 0, bd = 1e9; samp.forEach(([l, x, y]) => { const d = (x - q[0]) ** 2 + (y - q[1]) ** 2; if (d < bd) { bd = d; bl = l; } }); return bl; });
+  }
+  const lenOfStation = id => { const i = idxOf(id); return i >= 0 && stopLen[i + 1] !== undefined ? stopLen[i + 1] : 0; };   // stops[0]＝起點
+  /* 金色足跡：只畫出走過的部分 */
+  let trailLen = 0;
+  const setTrail = len => { trailLen = len; drawTrailMask(len); };
+  function drawTrailMask(len) {
+    if (!trail || !total) return;
+    trail.setAttribute('stroke-dasharray', makeDash(len));
+  }
+  function makeDash(len) {   // 在 len 之前畫點點，之後空白
+    const on = roadW * 0.05, off = roadW * 0.9, per = on + off, n = Math.max(0, Math.floor(len / per));
+    return n ? `${Array(n).fill(`${on.toFixed(2)} ${off.toFixed(2)}`).join(' ')} 0 ${total + 10}` : `0 ${total + 10}`;
+  }
+  /* 鏡頭 */
+  const cam = box.querySelector('#mapCam'), chef = box.querySelector('#mapChef'), body = box.querySelector('#chefBody'), shadow = box.querySelector('#chefShadow'), fx = box.querySelector('#mapFx');
+  const clampCam = (x, y) => [Math.min(Math.max(x, vw / 2), AL.w - vw / 2), Math.min(Math.max(y, vh / 2), AL.h - vh / 2)];
+  let camX, camY;
+  const setCam = (x, y) => { [camX, camY] = clampCam(x, y); cam.setAttribute('transform', `translate(${(vw / 2 - camX).toFixed(1)} ${(vh / 2 - camY).toFixed(1)})`); MAPS.cam = [camX, camY]; };
+  const ptAt = len => { const q = roadEl.getPointAtLength(Math.max(0, Math.min(total, len))); return [q.x, q.y]; };
+  const placeChef = (len, hop) => {
+    if (!chef || !total) return;
+    const [x, y] = ptAt(len); chef.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    const lift = (hop || 0) * fs * 0.55;
+    body.querySelector('#chefFig').setAttribute('transform', `translate(0 ${(-lift).toFixed(1)})`);
+    shadow.setAttribute('rx', (rc * 0.8 * (1 - (hop || 0) * 0.3)).toFixed(1));
+    return [x, y];
+  };
+  const puff = (x, y) => {
+    if (reduceMotion || !fx) return;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', x + (Math.random() - 0.5) * fs * 0.6); c.setAttribute('cy', y); c.setAttribute('r', fs * 0.22); c.setAttribute('fill', '#e9d6bb'); c.setAttribute('fill-opacity', '.55');
+    fx.appendChild(c); const t0 = performance.now();
+    const f = now => { const k = (now - t0) / 500; if (k >= 1) { c.remove(); return; } c.setAttribute('r', fs * (0.22 + k * 0.45)); c.setAttribute('fill-opacity', (0.55 * (1 - k)).toFixed(2)); c.setAttribute('cy', y - k * fs * 0.4); requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  const burst = (x, y) => {
+    if (!fx) return;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#ffc857'); c.setAttribute('stroke-width', fs * 0.18);
+    fx.appendChild(c); const t0 = performance.now();
+    const f = now => { const k = (now - t0) / 650; if (k >= 1) { c.remove(); return; } c.setAttribute('rx', fs * (0.6 + k * 3)); c.setAttribute('ry', fs * (0.2 + k * 1)); c.setAttribute('stroke-opacity', (1 - k).toFixed(2)); requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  const nodeOf = id => box.querySelector(`.map-node:not(.map-sign)[data-id="${id}"]`);
+  /* 走路：從 l0 走到 l1 */
+  let chefLen = 0, walkDone = null;
+  function walk(l0, l1, onArrive, fast) {
+    stopMapAnim();
+    if (!total) { onArrive && onArrive(); return; }
+    const dist = Math.abs(l1 - l0), speed = AL.w * (fast ? 0.75 : 0.42);
+    const dur = reduceMotion ? 250 : Math.min(fast ? 1300 : 2600, Math.max(600, dist / speed * 1000));
+    const hopMs = 300, t0 = performance.now(); let lastHop = -1;
+    MAPS.walking = true; goBtn.disabled = false; goBtn.classList.remove('ready');
+    const end = () => {
+      MAPS.walking = false; MAPS.anim = null; chefLen = l1; walkDone = null;
+      const [x, y] = placeChef(l1, 0); setTrail(Math.max(trailLen, journey ? l1 : trailLen)); burst(x, y);
+      Sound.play('arrive'); onArrive && onArrive();
+    };
+    walkDone = end;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // 慢慢起步、慢慢停下
+      const len = l0 + (l1 - l0) * e, ph = ((now - t0) % hopMs) / hopMs, hop = reduceMotion ? 0 : Math.sin(Math.PI * ph);
+      const [x, y] = placeChef(len, hop); chefLen = len;
+      if (journey && l1 > trailLen) drawTrailMask(Math.max(trailLen, len));   // 走過的地方留下金色足跡
+      const hi = Math.floor((now - t0) / hopMs); if (hi !== lastHop) { lastHop = hi; if (k < 0.98) { Sound.play('step'); puff(x, y); } }
+      if (!MAPS.dragging) { const [cx, cy] = MAPS.cam || [AL.w / 2, y]; setCam(cx + (AL.w / 2 - cx) * 0.12, cy + (y - cy) * 0.12); }
+      if (k < 1) MAPS.anim = requestAnimationFrame(step); else end();
+    };
+    MAPS.anim = requestAnimationFrame(step);
+  }
+  window.finishMapWalk = () => { if (walkDone) { stopMapAnim(); walkDone(); } };
+  /* 初始位置 */
+  const lastClearedLen = (() => { let L = 0; CONFIG.levels.forEach(l => { if ((best[l.id] || 0) > 0) L = Math.max(L, lenOfStation(l.id)); }); return L; })();
+  if (journey) {
+    const l0 = MAPS.from < 0 ? (stopLen[0] || 0) : lenOfStation(MAPS.from), l1 = lenOfStation(MAPS.to);
+    trailLen = l0; drawTrailMask(l0);
+    const [, y0] = placeChef(MAPS.played ? l1 : l0, 0) || [0, AL.h / 2];
+    setCam(AL.w / 2, y0);
+    const arrive = () => { goBtn.disabled = false; goBtn.classList.add('ready'); const n = nodeOf(MAPS.to); if (n) { n.classList.remove('arrive'); void n.getBBox(); n.classList.add('arrive'); } };
+    if (MAPS.played) { trailLen = l1; drawTrailMask(l1); arrive(); }
+    else {
+      MAPS.played = true; goBtn.disabled = false;
+      const sign = MAPS.from > 0 ? box.querySelector(`.map-sign[data-id="${MAPS.from}"]`) : null;   // 剛完成的站：牌子跳一下
+      const delay = sign && !reduceMotion ? 650 : 250;
+      if (sign && !reduceMotion) { sign.classList.add('pop'); Sound.play('star', 0); }
+      setTimeout(() => { if (MAPS.mode === 'journey' && $('#scr-map').classList.contains('active')) walk(l0, l1, arrive); }, delay);
+    }
+  } else {
+    const at = next ? (cleared.length ? lenOfStation(next) : (stopLen[0] || 0)) : lastClearedLen;
+    const prev = MAPS.freeAt;
+    trailLen = lastClearedLen; drawTrailMask(trailLen);
+    const startLen = prev !== undefined && prev !== at ? prev : at;
+    const [, y0] = placeChef(startLen, 0) || [0, AL.h / 2];
+    setCam(MAPS.keepCam && MAPS.cam ? MAPS.cam[0] : AL.w / 2, MAPS.keepCam && MAPS.cam ? MAPS.cam[1] : y0); MAPS.keepCam = false;
+    MAPS.freeAt = at; chefLen = startLen;
+    if (startLen !== at) setTimeout(() => { if (MAPS.mode === 'free' && $('#scr-map').classList.contains('active')) walk(startLen, at, null, true); }, 350);
+  }
+  /* 拖動地圖（點一下才算選站） */
+  let drag = null;
+  box.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, cx: camX, cy: camY, moved: false }; };
+  box.onpointermove = e => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 8) { drag.moved = true; MAPS.dragging = true; box.classList.add('dragging'); try { box.setPointerCapture(e.pointerId); } catch (err) {} }
+    if (drag.moved) setCam(drag.cx - dx / sc, drag.cy - dy / sc);
+  };
+  const endDrag = () => { if (drag && drag.moved) { box._justDragged = true; setTimeout(() => { box._justDragged = false; }, 50); } drag = null; MAPS.dragging = false; box.classList.remove('dragging'); };
+  box.onpointerup = endDrag; box.onpointercancel = endDrag;
+  /* 點站：自由模式主廚走過去再開始；正式一局只能按「出發」 */
   box.querySelectorAll('.map-node').forEach(n => {
-    const go = () => playSingle(+n.dataset.id);
+    const go = () => {
+      if (box._justDragged) return;
+      const id = +n.dataset.id;
+      if (journey) { if (MAPS.walking) finishMapWalk(); else if (id === MAPS.to) $('#btnMapGo').click(); else toast('這一局照順序走，按「' + goBtn.textContent + '」繼續'); return; }
+      if (MAPS.walking) return;
+      const l1 = lenOfStation(id); Sound.play('select');
+      walk(chefLen, l1, () => { MAPS.freeAt = l1; MAPS.keepCam = true; setTimeout(() => playSingle(id), reduceMotion ? 100 : 380); }, true);
+    };
     n.addEventListener('click', go);
     n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
+  box.onclick = e => { if (journey && MAPS.walking && !box._justDragged && !e.target.closest('.map-node')) finishMapWalk(); };   // 點地圖可略過走路動畫
 }
 function startRun() {
   G.single = false; G.levels = pickCurrentLevels(); G.li = 0; G.score = 0; G.combo = 0; G.maxCombo = 0; G.records = []; G.levelRes = []; G.retries = 0;
-  showIntro();
+  showJourney(-1, G.levels[0].id, showIntro);
 }
 /* 關卡場景圖：同時設定頁面後方的模糊背景 */
 function sceneBg(key) {
@@ -2470,7 +2695,7 @@ ${levelNotesHTML()}
     ? `${nextL ? `<button class="btn${pass ? ' primary' : ''}" id="btnNextStation">下一站：${nextL.title}</button>` : ''}<button class="btn${pass && !nextL ? ' primary' : ''}" id="btnCont">回關卡地圖</button>`
     : `<button class="btn${pass ? ' primary' : ''}" id="btnCont">${last ? '看總成績' : '下一關'}</button>`}</div>`;
   $('#btnRetry').addEventListener('click', () => { G.score -= G.lvScore; G.retries++; G.combo = 0; showIntro(); }, { once: true });
-  $('#btnCont').addEventListener('click', () => { if (G.single) showMap(); else if (last) showResult(); else { G.li++; showIntro(); } }, { once: true });
+  $('#btnCont').addEventListener('click', () => { if (G.single) showMap(); else if (last) showResult(); else { const from = G.levels[G.li].id; G.li++; showJourney(from, G.levels[G.li].id, showIntro); } }, { once: true });
   if (nextL) $('#btnNextStation').addEventListener('click', () => playSingle(nextL.id), { once: true });
   show('scr-level');
   Sound.duck(2.6, 0.3); Sound.play(pass ? 'pass' : 'fail');
@@ -2689,7 +2914,8 @@ function init() {
       });
     });
   } else document.querySelectorAll('.hub-btn').forEach(a => a.remove());
-  $('#btnMapHome').addEventListener('click', () => { renderHome(); show('scr-home'); });
+  $('#btnMapHome').addEventListener('click', () => { stopMapAnim(); renderHome(); show('scr-home'); });
+  $('#btnMapGo').addEventListener('click', () => { if (MAPS.walking) finishMapWalk(); const f = MAPS.after; stopMapAnim(); MAPS.mode = 'free'; MAPS.after = null; Sound.play('start'); if (f) f(); });
   window.addEventListener('resize', () => { clearTimeout(drawMap._t); drawMap._t = setTimeout(drawMap, 150); });
   { const mb = ART.mapLandscape || ART.mapPortrait || ART.bgExam || ART.bgPan; if (mb) document.documentElement.style.setProperty('--map-bg', `url("${mb}")`); }
   const setMin = on => { const sh = $('#sheet'), rb = $('#btnReveal'); sh.classList.toggle('min', on); $('#btnMin').textContent = on ? '展開講評' : '收起・看實驗';
