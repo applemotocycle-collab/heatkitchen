@@ -406,6 +406,11 @@ input[type=range]:disabled{opacity:.5}
 #btnReveal.observing{opacity:1;filter:none;background:linear-gradient(180deg,#3a5a46,#24402f);border-color:#4fd18b;color:#c9f5dc;box-shadow:none}
 
 /* 對話框與提示 */
+.fx{background:#0004;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fx-t{color:#c9b8a3;font-size:.85rem;font-weight:700}
+.fx-eq{color:var(--accent2);font-size:1.35rem;font-weight:900;text-align:center;margin:4px 0 8px}
+.fx-k{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:.88rem;margin-bottom:10px}
+.fx ol{margin:4px 0 0;padding-left:1.4em;line-height:1.65}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
 .modal-bg.show{display:flex}
 .modal{max-width:540px;width:100%;max-height:88vh;overflow:auto}
@@ -853,6 +858,20 @@ const CONFIG = {
     fairPairs: [['aluminum', 'iron'], ['copper', 'aluminum'], ['iron', 'copper']]
   },
 
+  /* 按「提示」時顯示的公式與使用步驟（只有要用到熱量公式的題型） */
+  formula: {
+    boilTime: { eq: 'H = m × S × ΔT', steps: ['先算溫度變化：ΔT = 100 − {T0}', '代入公式：H = {m} × 1 × ΔT（水的比熱 S = 1），得到煮滾需要的熱量', '時間 = H ÷ 每分鐘的熱量 {P} cal'] },
+    ratio: { eq: 'H = m × S × ΔT', steps: ['兩鍋的 S 和 ΔT 都一樣，只有 m 不同', 'm 變成 {k} 倍，代入公式，H 會變成幾倍？', '爐火每分鐘給的熱量固定，H 變幾倍，時間就變幾倍'] },
+    curve: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', '同樣的爐火和時間，H 一樣；都是水，S 也一樣', 'm 變成 {k} 倍（除數變大），ΔT 會變成幾分之幾？', '用泡麵在第 {tg} 分鐘升高的度數算出大鍋湯的度數，再對照圖上的標示'] },
+    slider: { eq: 'm = H ÷ (S × ΔT)', steps: ['由 H = m × S × ΔT 移項得到', '爐火給的熱量：H = {P} × {t}', '溫度變化：ΔT = 100 − {T0}', '水的比熱 S = 1，代入就能算出 m'] },
+    trap: { eq: 'H = m × S × ΔT', steps: ['兩樣都冷卻到 {Tr}℃，ΔT = 原本溫度 − {Tr}', '{A}：{mA} × {SA} ×（{TA} − {Tr}）', '{B}：{mB} × {SB} ×（{TB} − {Tr}）', '比較兩個 H，哪一個比較大？'] },
+    identify: { eq: 'S = H ÷ (m × ΔT)', steps: ['由 H = m × S × ΔT 移項得到', '吸收的熱量：H = {P} × {t}', '溫度變化：ΔT = 最後溫度 − 一開始溫度（看數據表）', 'm = {m}，代入算出 S，再找最接近的選項'] },
+    doubleMass: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', '加熱器和時間不變，H 一樣；同一種物質，S 也一樣', 'm 變成 2 倍（除數變大），ΔT 會變成幾分之幾？'] },
+    doubleWater: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', '加熱器和時間不變，H 一樣；都是水，S 也一樣', 'm 變成 2 倍（除數變大），ΔT 會變成幾分之幾？', '用實線升高的度數算出答案，再對照圖右的標示'] },
+    doubleTime: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', 'm 和 S 都不變', '時間變 2 倍，H 變幾倍？ΔT 也會變成同樣的倍數'] },
+    alloc: { eq: 'H = m × S × ΔT', steps: ['每一樣分開算，ΔT = 目標溫度 − {T0}', '例如{n1}：{e1}', '先算 m × ΔT，再乘比熱 S，會比較好算', '算出的 H 就是要分給它的熱量'] }
+  },
+
   /* 題目文字：prompt 題目、hint 提示、right 答對時的「為什麼」、wrong 答錯時針對迷思的提示 */
   text: {
     pan: {
@@ -971,7 +990,7 @@ const CONFIG = {
     exam: {
       alloc: {
         prompt: '熱量包共 {B} cal。分給每樣食材，讓它們到達目標溫度（不計散失，誤差 ±{tol}℃ 內算成功，不必用完）。',
-        hint: '哪一樣食材最「吃熱」？想想它的質量、比熱和要升高的溫度。每一樣都用 H = m × S × ΔT 分別算，加起來不能超過熱量包。',
+        hint: '哪一樣食材最「吃熱」？想想它的質量、比熱和要升高的溫度。熱量包就是這題可以分配的總熱量，每一樣分到的加起來不能超過它，有剩沒關係。',
         right: '精準配送！每一份都依 H = m × S × ΔT 計算。',
         wrong: '比熱大、質量大、要升高的溫度多的那份，需要分到比較多熱量。'
       },
@@ -1842,6 +1861,10 @@ function fairScene(o) {
  *  6. 題目產生器（每次都重新抽數值，重玩不會完全一樣）
  * ===================================================================== */
 function Q(o) { const q = Object.assign({ type: 'choice', cols: 2, dur: 2400 }, o); if (!q.check) q.check = a => a === q.answer; return q; }
+function formulaBox(type, v) { // 提示視窗裡的公式卡
+  const f = CONFIG.formula[type]; if (!f) return '';
+  return `<div class="fx"><div class="fx-t">會用到的公式</div><div class="fx-eq">${f.eq}</div><div class="fx-k"><span>H 熱量（cal）</span><span>m 質量（g）</span><span>S 比熱（cal/g·℃）</span><span>ΔT 溫度變化（℃）</span></div><div class="fx-t">怎麼用</div><ol>${f.steps.map(x => `<li>${tpl(x, v)}</li>`).join('')}</ol></div>`;
+}
 const GEN = {};
 
 /* 第 1 關：熱鍋站 */
@@ -1905,14 +1928,14 @@ GEN.water = L => {
         pots: [{ name: '泡麵', m: m1, x: 180, w: 96, h: 50, color: C1, fn: heatFn(m1), line: 'reveal' }],
         marks: [{ t: t1, label: `${fT(t1)} 分煮滾`, color: C1 }] });
       Object.assign(v, { H: fCal(m1 * dT), ans: fT(t1) });
-      return Q(Object.assign({ sub: type }, sc, { tag: 'K2', prompt: tpl(TX.boilTime.prompt, v), hint: TX.boilTime.hint, right: tpl(TX.boilTime.right, v), wrong: TX.boilTime.wrong,
+      return Q(Object.assign({ sub: type }, sc, { tag: 'K2', prompt: tpl(TX.boilTime.prompt, v), hint: TX.boilTime.hint, formula: formulaBox('boilTime', v), right: tpl(TX.boilTime.right, v), wrong: TX.boilTime.wrong,
         options: shuffle(vals.map((x, i) => ({ value: 'o' + i, label: `${x} 分鐘` }))), answer: 'o0' }));
     }
     if (type === 'ratio') {
       const sc = waterScene({ xMax: niceCeil(t2 * 1.08, niceStep(t2)), heat: true,
         pots: [{ name: '泡麵', m: m1, x: 100, w: 66, h: 40, color: C1, fn: heatFn(m1), line: 'reveal' }, { name: '大鍋湯', m: m2, x: 252, w: 104, h: 52, color: C2, fn: heatFn(m2), line: 'reveal' }],
         marks: [{ t: t1, label: `${fT(t1)} 分`, color: C1 }, { t: t2, label: `${fT(t2)} 分`, color: C2 }] });
-      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(TX.ratio.prompt, v), hint: TX.ratio.hint, right: tpl(TX.ratio.right, v), wrong: tpl(TX.ratio.wrong, v),
+      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(TX.ratio.prompt, v), hint: TX.ratio.hint, formula: formulaBox('ratio', v), right: tpl(TX.ratio.right, v), wrong: tpl(TX.ratio.wrong, v),
         options: shuffle([{ value: 'k', label: `${k} 倍` }, { value: '1', label: '一樣（1 倍）' }, { value: 'inv', label: `1/${k} 倍` }, { value: 'sq', label: `${k * k} 倍` }]), answer: 'k',
         detail: `泡麵約 ${fT(t1)} 分、大鍋湯約 ${fT(t2)} 分煮滾` }));
     }
@@ -1926,7 +1949,7 @@ GEN.water = L => {
       Object.assign(v, { tg: fT(tg), r1: Math.round(P * tg / m1), r2: Math.round(P * tg / m2) });
       const sc = waterScene({ xMax, heat: true, cands, guide: { t: tg },
         pots: [{ name: '泡麵', m: m1, x: 100, w: 66, h: 40, color: C1, fn: heatFn(m1), line: 'pre' }, { name: '大鍋湯', m: m2, x: 252, w: 104, h: 52, color: C2, fn: heatFn(m2), line: 'reveal' }] });
-      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(TX.curve.prompt, v), hint: tpl(TX.curve.hint, v), right: tpl(TX.curve.right, v), wrong: tpl(TX.curve.wrong, v),
+      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(TX.curve.prompt, v), hint: tpl(TX.curve.hint, v), formula: formulaBox('curve', v), right: tpl(TX.curve.right, v), wrong: tpl(TX.curve.wrong, v),
         options: letters.map(l => ({ value: l, label: `虛線 ${l}` })), answer: okL, cols: 3, dur: 2600 }));
     }
     if (type === 'slider') {
@@ -1947,7 +1970,7 @@ GEN.water = L => {
         marks: [{ t: a => (a || init) * dT / P, label: a => `${fT((a || init) * dT / P)} 分煮滾`, color: C1 }] });
       Object.assign(v, { t: tT, H: fCal(P * tT), ans: Math.round(ans) });
       return Q(Object.assign({ sub: type }, sc, { tag: 'K2', type: 'slider', min: 100, max: 1500, step: 10, init, unit: 'g 水',
-        prompt: tpl(TX.slider.prompt, v), hint: tpl(TX.slider.hint, v), right: tpl(TX.slider.right, v), wrong: tpl(TX.slider.wrong, v), whyOnWrong: false,
+        prompt: tpl(TX.slider.prompt, v), hint: tpl(TX.slider.hint, v), formula: formulaBox('slider', v), right: tpl(TX.slider.right, v), wrong: tpl(TX.slider.wrong, v), whyOnWrong: false,
         check: a => Math.abs(a - ans) / ans <= 0.08, answerText: `約 ${Math.round(ans)} g（±8% 內都算對）`,
         detail: a => `你放了 ${a} g，約在第 ${fT(a * dT / P)} 分鐘煮滾（目標第 ${tT} 分鐘）`, dur: 2600 }));
     }
@@ -1988,9 +2011,9 @@ GEN.coffee = L => {
         HA = A.m * M(A.mat).S * (A.T - Tr); HB = B.m * M(B.mat).S * (B.T - Tr);
       } while (Math.max(HA, HB) / Math.min(HA, HB) < 1.3 && guard++ < 30);
       const aWins = HA > HB;
-      const v = { A: A.name, B: B.name, mA: A.m, mB: B.m, TA: A.T, TB: B.T, Tr, HA: fCal(HA), HB: fCal(HB) };
+      const v = { A: A.name, B: B.name, mA: A.m, mB: B.m, TA: A.T, TB: B.T, Tr, SA: M(A.mat).S, SB: M(B.mat).S, HA: fCal(HA), HB: fCal(HB) };
       const sc = contactScene({ A, B, mode: 'cool', Tr });
-      return Q(Object.assign({ sub: type }, sc, { tag: 'M2', prompt: tpl(TX.trap.prompt, v), hint: TX.trap.hint, right: tpl(aWins ? TX.trap.rightA : TX.trap.right, v), wrong: tpl(aWins ? TX.trap.wrongA : TX.trap.wrong, v), cols: 1,
+      return Q(Object.assign({ sub: type }, sc, { tag: 'M2', prompt: tpl(TX.trap.prompt, v), hint: TX.trap.hint, formula: formulaBox('trap', v), right: tpl(aWins ? TX.trap.rightA : TX.trap.right, v), wrong: tpl(aWins ? TX.trap.wrongA : TX.trap.wrong, v), cols: 1,
         options: [{ value: 'A', label: `${A.name}（溫度比較高）` }, { value: 'B', label: `${B.name}（質量比較大）` }, { value: 'same', label: '一樣多' }], answer: aWins ? 'A' : 'B',
         detail: `${A.name}：${A.m} × ${M(A.mat).S} × ${A.T - Tr} ≈ ${fCal(HA)} cal；${B.name}：${B.m} × ${M(B.mat).S} × ${B.T - Tr} ≈ ${fCal(HB)} cal` }));
     }
@@ -2051,7 +2074,7 @@ GEN.lab = L => {
       const sc = labScene({ xMax: tEnd, yMin, yMax, data, title: `樣品 #${no}・${m} g`,
         reveal: sorted.map(o => ({ fn: t => T0 + P * t / (m * M(o).S), color: o === mat ? '#4fd18b' : '#9c8e7d', w: o === mat ? 3.5 : 2, dash: o === mat ? null : '6 5', label: `若是${M(o).name}` })) });
       const calc = `<div class="calc">加熱器每分鐘實際給樣品 <b>${fCal(P)} cal</b>${D.showCalc ? `，加熱 ${tEnd} 分鐘共 <b>${fCal(H)} cal</b>` : ''}</div>`;
-      return Q(Object.assign({ sub: type }, sc, { tag: 'M5', prompt: tpl(TX.identify.prompt, v), extra: dataTable(data) + calc, hint: tpl(TX.identify.hint, v), right: tpl(TX.identify.right, v), wrong: tpl(TX.identify.wrong, v),
+      return Q(Object.assign({ sub: type }, sc, { tag: 'M5', prompt: tpl(TX.identify.prompt, v), extra: dataTable(data) + calc, hint: tpl(TX.identify.hint, v), formula: formulaBox('identify', v), right: tpl(TX.identify.right, v), wrong: tpl(TX.identify.wrong, v),
         options: shuffle(opts).map(o => ({ value: o, label: `${M(o).name}（${M(o).S}）` })), answer: mat, cols: 3, dur: 2600,
         detail: '圖上的線是「如果它是某物質」的理論曲線，數據點落在哪條線上，答案就是它。' }));
     }
@@ -2064,7 +2087,7 @@ GEN.lab = L => {
       Object.assign(v, { m2, d1: Math.round(smp.dT), d2: Math.round(smp.dT / 2) });
       const sc = labScene({ xMax: tEnd, yMin: niceFloor(T0 - 1, 5), yMax: niceCeil(T0 + smp.dT * 2 + 1, 5), data, title: '', solid: { text: `原本 ${m} g（實線）`, fn: t => T0 + P * t / (m * S) }, cands, beaker: water ? { m, m2, cap: SC.labBeakerCap } : null,
         reveal: [{ fn: t => T0 + P * t / (m2 * S), color: '#4cc9f0', w: 3.5, label: `${m2} g（實際）` }] });
-      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(water ? TX.doubleWater.prompt : TX.doubleMass.prompt, v), extra: dataTable(data), ...(({ hint, right, wrong }) => ({ hint: tpl(hint, v), right: tpl(right, v), wrong: tpl(wrong, v) }))(water ? TX.doubleWater : TX.doubleMass),
+      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(water ? TX.doubleWater.prompt : TX.doubleMass.prompt, v), extra: dataTable(data), formula: formulaBox(type, v), ...(({ hint, right, wrong }) => ({ hint: tpl(hint, v), right: tpl(right, v), wrong: tpl(wrong, v) }))(water ? TX.doubleWater : TX.doubleMass),
         options: letters.map(l => ({ value: l, label: `虛線 ${l}` })), answer: okL, cols: 3, dur: water ? 3600 : 2400,
         detail: `${m} g：${tEnd} 分鐘升高約 ${fT(smp.dT)}℃；${m2} g：只升高約 ${fT(smp.dT / 2)}℃` }));
     }
@@ -2073,7 +2096,7 @@ GEN.lab = L => {
     const sc = labScene({ xMax: t2, yMin, yMax, data, title: `${M(mat).name}・${m} g`,
       reveal: [{ fn: t => T0 + P * t / (m * S), color: '#4fd18b', w: 3, label: `${t2} 分：升高約 ${fT(ans)}℃`, dy: 16 }] });
     const vals = [ans, dTo, ans * 2, dTo / 2];
-    return Q(Object.assign({ sub: type }, sc, { tag: 'K2', prompt: tpl(TX.doubleTime.prompt, v), extra: dataTable(data), hint: TX.doubleTime.hint, right: tpl(TX.doubleTime.right, v), wrong: TX.doubleTime.wrong,
+    return Q(Object.assign({ sub: type }, sc, { tag: 'K2', prompt: tpl(TX.doubleTime.prompt, v), extra: dataTable(data), hint: TX.doubleTime.hint, formula: formulaBox('doubleTime', v), right: tpl(TX.doubleTime.right, v), wrong: TX.doubleTime.wrong,
       options: shuffle(vals.map((x, i) => ({ value: 'o' + i, label: `升高約 ${fT(x)}℃` }))), answer: 'o0' }));
   });
 };
@@ -2097,7 +2120,7 @@ GEN.exam = L => {
       const B = Math.ceil((sum + Math.max(sum * 0.2, maxC * tol * 1.6)) / 1000) * 1000;
       const sc = allocScene(items, T0);
       const detail = items.map(it => `${it.name}：${it.m} × ${M(it.mat).S} × ${it.target - T0} = ${fCal(it.need)} cal`).join('；');
-      return Q(Object.assign({ sub: type }, sc, { tag: 'K2', type: 'alloc', items, budget: B, prompt: tpl(TX.alloc.prompt, { B: fCal(B), tol }), hint: TX.alloc.hint, right: TX.alloc.right, wrong: TX.alloc.wrong, whyOnWrong: false,
+      return Q(Object.assign({ sub: type }, sc, { tag: 'K2', type: 'alloc', items, budget: B, prompt: tpl(TX.alloc.prompt, { B: fCal(B), tol }), hint: TX.alloc.hint, formula: formulaBox('alloc', { T0, n1: items[0].name, e1: `${items[0].m} × ${M(items[0].mat).S} ×（${items[0].target} − ${T0}）` }), right: TX.alloc.right, wrong: TX.alloc.wrong, whyOnWrong: false,
         check: a => items.every((it, i) => Math.abs(T0 + a[i] / (it.m * M(it.mat).S) - it.target) <= tol), answerText: detail, dur: 2400,
         detail: a => '你的分配：' + items.map((it, i) => { const T = T0 + a[i] / (it.m * M(it.mat).S), ok = Math.abs(T - it.target) <= tol;
           return `${it.name} ${fCal(a[i])} cal → ${fT(T)}℃（${ok ? '達標' : `未達標，目標 ${it.target}℃`}）`; }).join('；') }));
@@ -2934,7 +2957,7 @@ function init() {
   $('#sheet').addEventListener('click', e => { if ($('#sheet').classList.contains('min') && e.target.id !== 'btnMin') setMin(false); });
   const onLayout = () => { placeSheet(); };
   if (twoColMQ) { if (twoColMQ.addEventListener) twoColMQ.addEventListener('change', onLayout); else if (twoColMQ.addListener) twoColMQ.addListener(onLayout); }
-  $('#btnHint').addEventListener('click', () => { if (G.cur && !G.busy) showModal({ title: '主廚小提示', html: `<div class="chef"><div class="av lg" id="avHint"></div><div class="bubble">${G.cur.hint || '題目裡哪些條件一樣？哪些不一樣？不一樣的那個會造成什麼影響？'}</div></div>`, onOpen: m => setAv(m.querySelector('#avHint'), 'hint') }); });
+  $('#btnHint').addEventListener('click', () => { if (G.cur && !G.busy) showModal({ title: '主廚小提示', html: `<div class="chef"><div class="av lg" id="avHint"></div><div class="bubble">${G.cur.hint || '題目裡哪些條件一樣？哪些不一樣？不一樣的那個會造成什麼影響？'}</div></div>${G.cur.formula || ''}`, onOpen: m => setAv(m.querySelector('#avHint'), 'hint') }); });
   $('#modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalBg').classList.contains('show')) closeModal(); });
   document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', openSound)); updateSoundBtns();
