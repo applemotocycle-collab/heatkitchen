@@ -956,7 +956,10 @@ const CONFIG = {
         wrong: '質量變 2 倍時，同樣時間吸收同樣熱量，升高的溫度只有一半；質量大並不會升溫比較快。'
       },
       doubleWater: {
-        prompt: '把燒杯裡的水從 {m} g 加到 {m2} g（水量變 2 倍），用同一個加熱器加熱。哪一條虛線是加水後的升溫曲線？'
+        prompt: '把燒杯裡的水從 {m} g 加到 {m2} g（水量變 2 倍），用同一個加熱器加熱。哪一條虛線是加水後的升溫曲線？（圖右標出第 {t} 分鐘各線約升高幾度）',
+        hint: '先看實線：第 {t} 分鐘升高約幾度？水量變 2 倍，同樣時間吸收的熱量一樣，應該升高幾度？',
+        right: '同樣時間吸熱一樣，水量加倍，溫度變化 ΔT 變成一半：原本升高約 {d1}℃，加水後約 {d2}℃。',
+        wrong: '原本 {t} 分鐘升高約 {d1}℃。水量變 2 倍，同樣時間吸收同樣熱量，升高的溫度只有一半，約 {d2}℃；水多並不會升溫比較快。'
       },
       doubleTime: {
         prompt: '{name} {m} g 加熱 {t} 分鐘，溫度升高 {dT}℃。同一個加熱器改成加熱 {t2} 分鐘，會升高多少？',
@@ -1563,6 +1566,14 @@ function solidLabel(ch, o) { // o: { text, color, fn（實線）, others（虛�
   const deg = best.ang * 180 / Math.PI;
   return `<text ${o.attr || ''} class="axl solid-lb" data-m="${best.near.toFixed(1)},${best.far.toFixed(1)},${best.hit}" transform="translate(${best.cx.toFixed(1)},${best.cy.toFixed(1)}) rotate(${deg.toFixed(1)})" y="4" text-anchor="middle" style="fill:${o.color};font-size:${FS}px;font-weight:900;paint-order:stroke;stroke:#14100d;stroke-width:4px;stroke-linejoin:round">${o.text}</text>`;
 }
+function endTags(ch, lines, xEnd, yTop, yBot) { // 圖右側：每條線的線尾對齊字母與「升高幾度」，太近時上下錯開並用細線連回線尾
+  const GAP = 19, L = lines.map(l => ({ l, y0: ch.sy(l.fn(l.t)), y: ch.sy(l.fn(l.t)) })).sort((a, b) => a.y0 - b.y0);
+  for (let i = 1; i < L.length; i++) L[i].y = Math.max(L[i].y, L[i - 1].y + GAP);
+  for (let i = L.length - 1, lim = yBot; i >= 0; i--) { L[i].y = Math.max(yTop, Math.min(L[i].y, lim)); lim = L[i].y - GAP; }
+  return L.map(({ l, y0, y }) => `<polyline points="${xEnd},${y0.toFixed(1)} ${xEnd + 9},${y.toFixed(1)}" fill="none" stroke="${l.color}" stroke-width="1.6"/>`
+    + (l.label ? `<circle class="et" data-y="${y.toFixed(1)},${y0.toFixed(1)}" cx="${xEnd + 18}" cy="${y.toFixed(1)}" r="9" fill="${l.color}" stroke="#1b1511" stroke-width="1.5"/><text x="${xEnd + 18}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="900" fill="#1a120c">${l.label}</text>` : '')
+    + `<text x="${xEnd + (l.label ? 30 : 12)}" y="${(y + 4).toFixed(1)}" class="axl" style="fill:${l.color};font-size:12px;font-weight:900">+${Math.round(l.fn(l.t) - l.fn(0))}℃</text>`).join('');
+}
 function candBoxes(ch, cands, xMax, yMax) { // 候選虛線字母圓圈占用的範圍
   return Array.from(candsSVG(ch, cands, xMax, yMax).matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)).map(m => [+m[1] - 11, +m[2] - 11, +m[1] + 11, +m[2] + 11]);
 }
@@ -1708,9 +1719,13 @@ function contactScene(o) {
 
 /* 第 4 關：數據曲線圖 */
 function labScene(o) {
-  const ch = chart({ x: 46, y: 12, w: 296, h: 176, xMax: o.xMax, yMin: o.yMin, yMax: o.yMax });
+  const tagged = !!(o.solid && o.cands), xEnd = tagged ? 286 : 342;   // 比較曲線題：右側留位置給線尾標示
+  const ch = chart({ x: 46, y: 12, w: xEnd - 46, h: 176, xMax: o.xMax, yMin: o.yMin, yMax: o.yMax });
   let s = ch.svg + (ARTX('hotplate') ? `<image href="${ARTX('hotplate')}" x="56" y="32" width="44" height="61" opacity=".95"/>` : '') + `<text x="338" y="26" text-anchor="end" class="axl" style="fill:#ffc857">${o.title}</text>`;
-  s += candsSVG(ch, o.cands || [], o.xMax, o.yMax);
+  if (tagged) {
+    s += o.cands.map(c => `<polyline points="${ch.pts(sample(c.fn, 0, o.xMax))}" fill="none" stroke="${c.color}" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')
+      + endTags(ch, o.cands.concat([{ fn: o.solid.fn, color: '#ffc857' }]).map(c => Object.assign({ t: o.xMax }, c)), xEnd, 21, 184);
+  } else s += candsSVG(ch, o.cands || [], o.xMax, o.yMax);
   (o.reveal || []).forEach((r, i) => { s += line('rv' + i, r.color, r.w || 3, r.dash); });
   s += `<polyline points="${ch.pts(o.data)}" fill="none" stroke="#ffc857" stroke-width="2" opacity=".75"/>`;
   const bk = o.beaker, BX = 64, BW = 80, BT = 226, BB = 306, BH = BB - BT - 4;   // 燒杯（只有「增加水量」題才畫）
@@ -1726,7 +1741,7 @@ function labScene(o) {
     s += `<text x="${BX + BW + 5}" y="${BT - 6}" class="sh" style="font-size:9.5px">mL</text>`;
     s += `<text data-k="bv" x="196" y="252" class="lbl" style="font-size:17px;fill:#bfe3ff"></text><text data-k="bs" x="196" y="274" class="sh" style="font-size:12.5px"></text><text data-k="bs2" x="196" y="292" class="sh" style="font-size:12.5px"></text>`;
   }
-  const labelBox = [48, 13, 342, 186], lineAvoid = [[46, 12, 106, 28], [288, 174, 342, 188], [342 - o.title.length * 12, 14, 342, 30]].concat(ARTX('hotplate') ? [[56, 32, 100, 93]] : [], candBoxes(ch, o.cands || [], o.xMax, o.yMax));
+  const labelBox = [48, 13, xEnd, 186], lineAvoid = [[46, 12, 106, 28], [xEnd - 54, 174, xEnd, 188], [342 - o.title.length * 12, 14, 342, 30]].concat(ARTX('hotplate') ? [[56, 32, 100, 93]] : [], tagged ? [] : candBoxes(ch, o.cands || [], o.xMax, o.yMax));
   const candFns = (o.cands || []).map(c => c.fn), diff2 = (f, g) => Math.abs(f(o.xMax) - g(o.xMax)) > 0.5;
   if (o.solid) s += solidLabel(ch, { text: o.solid.text, color: '#ffc857', fn: o.solid.fn, others: candFns, xMax: o.xMax, box: labelBox, avoid: lineAvoid });
   (o.reveal || []).forEach((r, i) => {   // 揭曉後才出現的線名，同樣緊貼自己的線
@@ -2046,10 +2061,10 @@ GEN.lab = L => {
       const m2 = m * 2, letters = ['A', 'B', 'C'], cols = ['#ff9f6e', '#c3a6ff', '#8be3b0'];
       const cands = shuffle([{ f: 2, id: 'fast' }, { f: 0.5, id: 'ok' }, { f: 0.25, id: 'slow' }]).map((c, i) => ({ label: letters[i], color: cols[i], id: c.id, fn: t => T0 + c.f * P * t / (m * S) }));
       const okL = cands.find(c => c.id === 'ok').label;
-      Object.assign(v, { m2 });
-      const sc = labScene({ xMax: tEnd, yMin, yMax, data, title: M(mat).name, solid: { text: `原本 ${m} g（實線）`, fn: t => T0 + P * t / (m * S) }, cands, beaker: water ? { m, m2, cap: SC.labBeakerCap } : null,
-        reveal: [{ fn: t => T0 + P * t / (m2 * S), color: '#4fd18b', w: 3.5, label: `${m2} g（實際）` }] });
-      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(water ? TX.doubleWater.prompt : TX.doubleMass.prompt, v), extra: dataTable(data), hint: TX.doubleMass.hint, right: TX.doubleMass.right, wrong: TX.doubleMass.wrong,
+      Object.assign(v, { m2, d1: Math.round(smp.dT), d2: Math.round(smp.dT / 2) });
+      const sc = labScene({ xMax: tEnd, yMin: niceFloor(T0 - 1, 5), yMax: niceCeil(T0 + smp.dT * 2 + 1, 5), data, title: '', solid: { text: `原本 ${m} g（實線）`, fn: t => T0 + P * t / (m * S) }, cands, beaker: water ? { m, m2, cap: SC.labBeakerCap } : null,
+        reveal: [{ fn: t => T0 + P * t / (m2 * S), color: '#4cc9f0', w: 3.5, label: `${m2} g（實際）` }] });
+      return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(water ? TX.doubleWater.prompt : TX.doubleMass.prompt, v), extra: dataTable(data), ...(({ hint, right, wrong }) => ({ hint: tpl(hint, v), right: tpl(right, v), wrong: tpl(wrong, v) }))(water ? TX.doubleWater : TX.doubleMass),
         options: letters.map(l => ({ value: l, label: `虛線 ${l}` })), answer: okL, cols: 3, dur: water ? 3600 : 2400,
         detail: `${m} g：${tEnd} 分鐘升高約 ${fT(smp.dT)}℃；${m2} g：只升高約 ${fT(smp.dT / 2)}℃` }));
     }
