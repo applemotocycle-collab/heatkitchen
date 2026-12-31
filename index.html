@@ -341,20 +341,15 @@ input[type=range]:disabled{opacity:.5}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .stp{min-height:46px;border-radius:12px;background:var(--panel2);border:2px solid var(--line);font-weight:800}
 
-/* 熱量分配 */
-.budget{font-weight:800;margin-bottom:8px;padding:8px 12px;border-radius:12px;background:#3b2c21}
-.budget b{color:var(--accent2);font-size:1.15rem;font-variant-numeric:tabular-nums}
-.al-row{background:#0003;border-radius:14px;padding:10px 12px;margin-bottom:10px}
-.al-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
-.al-head span{color:var(--muted);font-size:.92rem}
-.al-head .tgt{color:var(--accent2)}
-.al-ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(72px,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center}
+/* 熱量計算（輸入數字） */
+.al-row{background:#0003;border-radius:14px;padding:12px;margin-bottom:10px}
+.al-one{display:flex;align-items:center;gap:10px;font-size:1.15rem}
+.al-one .al-num{flex:1}
+.al-num input::placeholder{color:#8d7c6b;font-weight:600;font-size:1rem}
 .al-num{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}
 .al-num input{width:100%;min-width:0;min-height:44px;text-align:center;font:inherit;font-weight:900;color:var(--accent2);font-variant-numeric:tabular-nums;background:#1c1612;border:2px solid var(--line);border-radius:10px;padding:0 4px;-moz-appearance:textfield;appearance:textfield}
 .al-num input::-webkit-outer-spin-button,.al-num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .al-num input:focus{outline:none;border-color:var(--accent)}
-.al-ctl .stp{min-height:44px;font-size:.85rem;padding:0 2px;min-width:0;white-space:nowrap;letter-spacing:-.02em}
-@media (max-width:380px){.al-ctl .stp{font-size:.78rem}.al-ctl{gap:4px}}
 
 /* 公平比較 */
 .fair{display:flex;flex-direction:column;gap:8px}
@@ -498,7 +493,6 @@ input[type=range]{touch-action:none}
   .btn{min-height:60px}
   .actions .ghost{padding:12px 20px}
   .stp{min-height:54px;font-size:1rem}
-  .al-ctl .stp{min-height:52px}
   .fair-row{min-height:62px}
   .pill{padding:8px 14px;font-size:1rem}
   .tb-level{font-size:1.12rem}
@@ -772,9 +766,9 @@ const CONFIG = {
   /* 遊戲預設值 */
   defaults: { levelCount: 5, difficulty: 'normal', showHints: true, lossRate: 0.10, sfxOn: true, musicOn: true },   // sfxOn／musicOn：學生裝置第一次開啟時，音效與音樂預設開或關
   difficulty: {
-    easy:   { name: '簡單', noise: 0,    noLoss: true,  showCalc: true,  allocItems: 2 },
-    normal: { name: '標準', noise: 0.3,  noLoss: false, showCalc: true,  allocItems: 2 },
-    hard:   { name: '挑戰', noise: 0.6,  noLoss: false, showCalc: false, allocItems: 3 }
+    easy:   { name: '簡單', noise: 0,    noLoss: true,  showCalc: true },
+    normal: { name: '標準', noise: 0.3,  noLoss: false, showCalc: true },
+    hard:   { name: '挑戰', noise: 0.6,  noLoss: false, showCalc: false }
   },
   levelSets: { 3: [1, 2, 4], 4: [1, 2, 3, 4], 5: [1, 2, 3, 4, 5] },
   scoring: { base: 100, comboStep: 0.2, comboMax: 2 },
@@ -798,10 +792,10 @@ const CONFIG = {
       mission: '倉庫裡的樣品標籤掉了！用電熱加熱器加熱、記錄溫度，再用數據找出它的身分。',
       goal: '本關重點：用 S = H ÷ (m × ΔT) 推論，而不是用猜的',
       chef: ['數據不會說謊。', '先算熱量，再算比熱。', '比熱表就在選項上。', '看斜率，也要看質量。'] },
-    { id: 5, key: 'exam', title: '主廚考核', subtitle: '熱量調度＋公平比較', tier: '挑戰', questions: 4, pass: 3,
-      mission: '最後考核！精準分配熱量包，再幫學徒設計一個公平的比較實驗。',
+    { id: 5, key: 'exam', title: '主廚考核', subtitle: '熱量計算＋公平比較', tier: '挑戰', questions: 4, pass: 3,
+      mission: '最後考核！算出食材加熱需要多少熱量，再幫學徒設計一個公平的比較實驗。',
       goal: '本關重點：綜合運用 H = m × S × ΔT',
-      chef: ['每一份都要算清楚。', '公平比較，只能改一件事。', '這是正式主廚的最後一關！', '熱量包用完就沒有了喔。'] }
+      chef: ['熱量要算清楚。', '公平比較，只能改一件事。', '這是正式主廚的最後一關！', '先找出溫度變化，再算熱量。'] }
   ],
 
   /* 情境與數值範圍 */
@@ -844,7 +838,7 @@ const CONFIG = {
     labBeakerCap: 600,                      // 動畫燒杯的容量（mL）
     labMass: [50, 100, 150, 200, 250, 300, 400, 500, 600],
     labTime: [1, 2, 3, 4, 5],
-    // 第 5 關熱量分配的食材
+    // 第 5 關熱量計算題的食材（每題一樣）
     allocItems: [
       { name: '海鮮湯', kind: 'pot', mat: 'water', m: [300, 500], step: 100, target: [60, 90] },
       { name: '鐵鍋', kind: 'pan', mat: 'iron', m: [500, 1000], step: 100, target: [150, 200] },
@@ -852,8 +846,8 @@ const CONFIG = {
       { name: '一罐甘油', kind: 'jar', mat: 'glycerin', m: [100, 500], step: 100, target: [50, 80] },
       { name: '銅鍋', kind: 'pan', mat: 'copper', m: [400, 800], step: 100, target: [150, 200] }
     ],
-    allocTolerance: 5,                      // 分配題允許的溫度誤差（℃）
-    allocT0: 20,                            // 分配題的起始溫度固定 20℃，溫度變化都是整十
+    allocTolerance: 1,                      // 熱量計算題允許的誤差（換算成溫度，℃）
+    allocT0: 20,                            // 熱量計算題的起始溫度固定 20℃，溫度變化都是整十
     allocEasyMath: true,                    // true：m × ΔT 一律是 10,000 的倍數，熱量只要「比熱 × 整萬」就算得出來
     fairPairs: [['aluminum', 'iron'], ['copper', 'aluminum'], ['iron', 'copper']]
   },
@@ -869,7 +863,7 @@ const CONFIG = {
     doubleMass: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', '加熱器和時間不變，H 一樣；同一種物質，S 也一樣', 'm 變成 2 倍（除數變大），ΔT 會變成幾分之幾？'] },
     doubleWater: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', '加熱器和時間不變，H 一樣；都是水，S 也一樣', 'm 變成 2 倍（除數變大），ΔT 會變成幾分之幾？', '用實線升高的度數算出答案，再對照圖右的標示'] },
     doubleTime: { eq: 'ΔT = H ÷ (m × S)', steps: ['由 H = m × S × ΔT 移項得到', 'm 和 S 都不變', '時間變 2 倍，H 變幾倍？ΔT 也會變成同樣的倍數'] },
-    alloc: { eq: 'H = m × S × ΔT', steps: ['每一樣分開算，ΔT = 目標溫度 − {T0}', '例如{n1}：{e1}', '先算 m × ΔT，再乘比熱 S，會比較好算', '算出的 H 就是要分給它的熱量'] }
+    alloc: { eq: 'H = m × S × ΔT', steps: ['溫度變化：ΔT = {target} − {T0}', '代入公式：H = {m} × {S} × ΔT', '先算 m × ΔT，再乘比熱 S，會比較好算'] }
   },
 
   /* 題目文字：prompt 題目、hint 提示、right 答對時的「為什麼」、wrong 答錯時針對迷思的提示 */
@@ -989,10 +983,10 @@ const CONFIG = {
     },
     exam: {
       alloc: {
-        prompt: '熱量包共 {B} cal。分給每樣食材，讓它們到達目標溫度（不計散失，誤差 ±{tol}℃ 內算成功，不必用完）。',
-        hint: '哪一樣食材最「吃熱」？想想它的質量、比熱和要升高的溫度。熱量包就是這題可以分配的總熱量，每一樣分到的加起來不能超過它，有剩沒關係。',
-        right: '精準配送！每一份都依 H = m × S × ΔT 計算。',
-        wrong: '比熱大、質量大、要升高的溫度多的那份，需要分到比較多熱量。'
+        prompt: '{name}（{mat} {m} g）從 {T0}℃ 加熱到 {target}℃，需要吸收多少熱量？（{mat}的比熱 S = {S} cal/g·℃，不計散失）',
+        hint: '溫度升高了幾度？把質量、比熱和溫度變化找出來，再代入公式。',
+        right: 'ΔT = {target} − {T0} = {dT}℃，H = {m} × {S} × {dT} = {H} cal。',
+        wrong: 'ΔT 是「溫度變化」，要用 {target} − {T0} = {dT}℃，不是直接用 {target}℃。再把質量、比熱、ΔT 三個數相乘。'
       },
       fair: {
         prompt: '學徒想比較{A}鍋和{B}鍋加熱後誰比較燙。哪些條件必須改成一樣才公平？（可複選）',
@@ -1026,7 +1020,7 @@ const CONFIG = {
     doubleTime:  ['加熱時間加倍，熱量會怎樣？', '同一個加熱器，時間就代表熱量。'],
     doubleMass:  ['質量變多了，同樣的熱量能讓它升高多少？', '看斜率，也要看質量。'],
     doubleWater: ['水變多了，同樣的熱量能讓它升高多少？', '看斜率，也要看水量。'],
-    alloc:       ['每一份都要算清楚。', '一樣一樣用 H = m × S × ΔT 算。'],
+    alloc:       ['先找出溫度變化，再算熱量。', '用 H = m × S × ΔT 算算看。'],
     fair:        ['公平比較，只能改一件事。', '想清楚：學徒要比較的是什麼？']
   },
 
@@ -1796,9 +1790,9 @@ function labScene(o) {
   };
 }
 
-/* 第 5 關：熱量分配 */
+/* 第 5 關：熱量計算 */
 function allocScene(items, T0) {
-  const n = items.length, xs = n === 2 ? [110, 250] : [62, 180, 298];
+  const n = items.length, xs = n === 1 ? [180] : n === 2 ? [110, 250] : [62, 180, 298];
   const hi = niceCeil(Math.max(...items.map(i => i.target)) + 20, 50);
   let s = '';
   items.forEach((it, i) => {
@@ -2103,11 +2097,12 @@ GEN.lab = L => {
 
 /* 第 5 關：主廚考核 */
 GEN.exam = L => {
-  const TX = CONFIG.text.exam, SC = CONFIG.scenes, D = diff(), P = eff(CONFIG.stovePower), tol = SC.allocTolerance;
+  const TX = CONFIG.text.exam, SC = CONFIG.scenes, P = eff(CONFIG.stovePower), tol = SC.allocTolerance;
+  const foods = shuffle(SC.allocItems); let fi = 0;   // 同一局的兩題熱量計算不會抽到同一樣食材
   return cycleTo(['alloc', 'fair', 'alloc', 'fair'], L.questions).map(type => {
     if (type === 'alloc') {
       const T0 = SC.allocT0 || room();
-      const items = shuffle(SC.allocItems).slice(0, D.allocItems).map(it => {
+      const items = [foods[fi++ % foods.length]].map(it => {
         // 列出所有 (質量, 目標溫度) 組合；好算模式只留 m × ΔT 是 10,000 倍數的（水的比熱是 1，本來就好算）
         const combos = [];
         for (let m = it.m[0]; m <= it.m[1]; m += it.step) for (let tg = it.target[0]; tg <= it.target[1]; tg += 10) combos.push([m, tg]);
@@ -2115,15 +2110,11 @@ GEN.exam = L => {
         const [m, target] = pick(easy.length ? easy : combos);
         return Object.assign({}, it, { m, target, T0, need: Math.round(m * M(it.mat).S * (target - T0)) });
       });
-      // 熱量包要比總需求多一些：把剩下的熱全部倒給最後一樣會超過誤差，學生必須每一份都算
-      const sum = items.reduce((a, it) => a + it.need, 0), maxC = Math.max(...items.map(it => it.m * M(it.mat).S));
-      const B = Math.ceil((sum + Math.max(sum * 0.2, maxC * tol * 1.6)) / 1000) * 1000;
-      const sc = allocScene(items, T0);
-      const detail = items.map(it => `${it.name}：${it.m} × ${M(it.mat).S} × ${it.target - T0} = ${fCal(it.need)} cal`).join('；');
-      return Q(Object.assign({ sub: type }, sc, { tag: 'K2', type: 'alloc', items, budget: B, prompt: tpl(TX.alloc.prompt, { B: fCal(B), tol }), hint: TX.alloc.hint, formula: formulaBox('alloc', { T0, n1: items[0].name, e1: `${items[0].m} × ${M(items[0].mat).S} ×（${items[0].target} − ${T0}）` }), right: TX.alloc.right, wrong: TX.alloc.wrong, whyOnWrong: false,
-        check: a => items.every((it, i) => Math.abs(T0 + a[i] / (it.m * M(it.mat).S) - it.target) <= tol), answerText: detail, dur: 2400,
-        detail: a => '你的分配：' + items.map((it, i) => { const T = T0 + a[i] / (it.m * M(it.mat).S), ok = Math.abs(T - it.target) <= tol;
-          return `${it.name} ${fCal(a[i])} cal → ${fT(T)}℃（${ok ? '達標' : `未達標，目標 ${it.target}℃`}）`; }).join('；') }));
+      const it = items[0], S = M(it.mat).S, dT = it.target - T0;
+      const v = { name: it.name, mat: M(it.mat).name, m: it.m, S, T0, target: it.target, dT, H: fCal(it.need) };
+      return Q(Object.assign({ sub: type }, allocScene(items, T0), { tag: 'K2', type: 'alloc', items, prompt: tpl(TX.alloc.prompt, v), hint: TX.alloc.hint, formula: formulaBox('alloc', v), right: tpl(TX.alloc.right, v), wrong: tpl(TX.alloc.wrong, v), whyOnWrong: false,
+        check: a => Math.abs(a[0] - it.need) <= tol * it.m * S, answerText: `${it.m} × ${S} × ${dT} = ${v.H} cal`, dur: 2400,
+        detail: a => { const T = T0 + a[0] / (it.m * S), ok = Math.abs(T - it.target) <= tol; return `你算的 ${fCal(a[0])} cal 會讓${it.name}${ok ? '剛好' : ''}升到 ${fT(T)}℃${ok ? '' : `（目標 ${it.target}℃）`}`; } }));
     }
     const [ka, kb] = shuffle(pick(SC.fairPairs));
     const diffs = shuffle(['mass', 'time', 'T0']).slice(0, Math.random() < 0.5 ? 1 : 2);
@@ -2546,30 +2537,11 @@ function buildInput(q) {
     R.addEventListener('input', () => { if (!G.busy) set(+R.value); });
     box.querySelectorAll('.stp').forEach(b => b.addEventListener('click', () => { if (!G.busy) set(G.ans + Number(b.dataset.d)); }));
   } else if (q.type === 'alloc') {
-    const B = q.budget;
-    box.innerHTML = `<div class="budget">熱量包剩餘 <b id="alRem">${fCal(B)}</b> / ${fCal(B)} cal</div>` + q.items.map((it, i) => `<div class="al-row">
-<div class="al-head"><b>${it.name}</b><span>${M(it.mat).name} ${it.m} g・S = ${M(it.mat).S} cal/g·℃・${it.T0}℃ → <b class="tgt">${it.target}℃</b>・給多少 cal？</span></div>
-<div class="al-ctl"><button class="stp" data-i="${i}" data-d="-1000">−1000</button><button class="stp" data-i="${i}" data-d="-100">−100</button><label class="al-num"><input type="number" id="alV${i}" data-i="${i}" inputmode="numeric" min="0" max="${B}" step="100" value="0" aria-label="${it.name}的熱量（cal）"></label><button class="stp" data-i="${i}" data-d="100">+100</button><button class="stp" data-i="${i}" data-d="1000">+1000</button></div>
-<input type="range" data-i="${i}" min="0" max="${B}" step="100" value="0" aria-label="${it.name}的熱量"></div>`).join('');
-    const set = (i, val) => {
-      const others = G.ans.reduce((s, x, j) => (j === i ? s : s + x), 0);
-      val = clamp(Math.round(Number(val) || 0), 0, B - others); G.ans[i] = val;
-      box.querySelector(`input[type=range][data-i="${i}"]`).value = val; $('#alV' + i).value = val;
-      $('#alRem').textContent = fCal(B - G.ans.reduce((a, b) => a + b, 0));
-      $('#btnReveal').disabled = G.ans.every(x => x === 0);
-      return val;
-    };
-    box.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => { if (!G.busy) set(+r.dataset.i, +r.value); }));
-    box.querySelectorAll('.al-num input').forEach(n => {   // 也可以直接輸入算好的數字
-      n.addEventListener('change', () => {
-        if (G.busy) return;
-        const want = Math.round(Number(n.value) || 0), got = set(+n.dataset.i, want);
-        if (got < want) toast(`熱量包不夠了，${q.items[+n.dataset.i].name}最多只能再給 ${fCal(got)} cal`);
-      });
-      n.addEventListener('focus', () => { try { n.select(); } catch (e) {} });
+    box.innerHTML = q.items.map((it, i) => `<div class="al-row"><label class="al-one"><b>H =</b><span class="al-num"><input type="number" id="alV${i}" inputmode="numeric" min="0" max="999999" step="1" placeholder="輸入算好的熱量" aria-label="${it.name}需要的熱量（cal）"></span><b>cal</b></label></div>`).join('');
+    box.querySelectorAll('.al-num input').forEach((n, i) => {
+      n.addEventListener('input', () => { if (G.busy) return; G.ans[i] = clamp(Math.round(Number(n.value) || 0), 0, 999999); $('#btnReveal').disabled = G.ans.some(x => x === 0); });
       n.addEventListener('keydown', e => { if (e.key === 'Enter') n.blur(); });
     });
-    box.querySelectorAll('.stp').forEach(b => b.addEventListener('click', () => { if (!G.busy) set(+b.dataset.i, G.ans[+b.dataset.i] + Number(b.dataset.d)); }));
   } else if (q.type === 'multi') {
     box.innerHTML = `<div class="fair"><div class="fair-head"><span>條件</span><span>A 鍋</span><span>B 鍋</span><span>改成一樣？</span></div>${q.rows.map(r =>
       `<button class="fair-row${r.fixed ? ' fixed' : ''}" data-key="${r.key}"${r.fixed ? ' disabled' : ''}><span class="fl">${r.label}</span><span>${r.A}</span><span>${r.B}</span><span class="ck">${r.fixed ? '要比較的' : '<span class="cb"></span>'}</span></button>`).join('')}</div>`;
@@ -2663,8 +2635,7 @@ function paintSelection(q, a) {   // 把作答內容畫回輸入區
   if (q.type === 'choice') box.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', a !== null && b.dataset.v === String(a)));
   else if (q.type === 'slider') { const r = $('#slR'); if (r) { r.value = a; $('#slV').textContent = a; } }
   else if (q.type === 'alloc') {
-    q.items.forEach((_, i) => { const r = box.querySelector(`input[type=range][data-i="${i}"]`); if (r) r.value = a[i]; const n = $('#alV' + i); if (n) n.value = a[i]; });
-    const rem = $('#alRem'); if (rem) rem.textContent = fCal(q.budget - a.reduce((x, y) => x + y, 0));
+    q.items.forEach((_, i) => { const r = box.querySelector(`input[type=range][data-i="${i}"]`); if (r) r.value = a[i]; const n = $('#alV' + i); if (n) n.value = a[i] || ''; });
   } else if (q.type === 'multi') box.querySelectorAll('.fair-row:not(.fixed)').forEach(b => {
     const on = a.has(b.dataset.key); b.classList.toggle('on', on); b.querySelector('.ck').innerHTML = on ? '要一樣' : '<span class="cb"></span>';
   });
@@ -2727,7 +2698,7 @@ function returnLive() {
     const q = G.cur, a = lv.ans; G.ans = cloneAns(a);
     paintSelection(q, G.ans);
     try { if (q.preview) q.preview(G.ans); } catch (e) {}
-    $('#btnReveal').disabled = q.type === 'choice' ? G.ans === null : q.type === 'alloc' ? G.ans.every(x => x === 0) : q.type === 'multi' ? G.ans.size === 0 : false;
+    $('#btnReveal').disabled = q.type === 'choice' ? G.ans === null : q.type === 'alloc' ? G.ans.some(x => x === 0) : q.type === 'multi' ? G.ans.size === 0 : false;
   }
 }
 function closeSheet() { $('#sheet').classList.remove('show', 'min'); $('#scr-game .game-grid>.card').classList.remove('fb-on'); }
