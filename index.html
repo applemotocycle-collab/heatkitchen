@@ -1532,6 +1532,41 @@ function candsSVG(ch, cands, xMax, yMax) { // 多條候選虛線；標籤自動�
     + L.map(({ c, x, y }) => `<circle cx="${x}" cy="${y}" r="9" fill="${c.color}" stroke="#1b1511" stroke-width="1.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="900" fill="#1a120c">${c.label}</text>`).join('');
 }
 
+/* 實線的名稱：自動找一個緊貼實線、又離所有虛線與其他文字最遠的位置 */
+function solidLabel(ch, o) { // o: { text, color, fn（實線）, others（虛線們）, xMax, box（可用範圍）, avoid（要避開的方框） }
+  const FS = o.fs || 11, W = Array.from(o.text).reduce((n, c) => n + (/[\x00-\x7f]/.test(c) ? 0.6 : 1), 0) * FS, H = FS;
+  const trace = fn => sample(fn, 0, o.xMax, 90).map(([t, T]) => [ch.sx(t), ch.sy(T)]);
+  const solid = trace(o.fn), dashed = o.others.map(trace);
+  let best = null;
+  for (let i = 4; i < solid.length - 4; i += 2) {
+    const [px, py] = solid[i], slope = Math.atan2(solid[i + 4][1] - solid[i - 4][1], solid[i + 4][0] - solid[i - 4][0]);
+    for (const ang of [0, slope]) for (const side of [-1, 1]) for (const f of ang ? [0] : [-0.5, -0.25, 0, 0.25, 0.5]) {
+      const co = Math.cos(ang), si = Math.sin(ang);
+      let off = H / 2 + 3, cx, cy, dist;   // 由實線往外推，直到字剛好不壓線
+      for (let k = 0; k < 30; k++, off += 2) {
+        cx = px + co * f * W - si * side * off; cy = py + si * f * W + co * side * off;
+        dist = pts => Math.min(...pts.map(([x, y]) => { const u = (x - cx) * co + (y - cy) * si, v = -(x - cx) * si + (y - cy) * co; return Math.hypot(Math.max(0, Math.abs(u) - W / 2), Math.max(0, Math.abs(v) - H / 2)); }));
+        if (dist(solid) >= 2.5) break;
+      }
+      const hw = (Math.abs(co) * W + Math.abs(si) * H) / 2, hh = (Math.abs(si) * W + Math.abs(co) * H) / 2;
+      if (cx - hw < o.box[0] || cx + hw > o.box[2] || cy - hh < o.box[1] || cy + hh > o.box[3]) continue;
+      const near = dist(solid), far = Math.min(30, ...dashed.map(dist));
+      let hit = 0;
+      o.avoid.forEach(b => { for (let a = -4; a <= 4; a++) for (const e of [-0.5, 0, 0.5]) { const x = cx + co * a / 8 * W - si * e * H, y = cy + si * a / 8 * W + co * e * H; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) hit++; } });
+      const score = Math.min(far, 14) * 2 + far * 0.2 - near * 3 - hit * 6 - (far <= near ? 60 : 0) - (ang ? 5 : 0);
+      if (!best || score > best.score) best = { score, cx, cy, ang, near, far, hit };
+    }
+  }
+  if (FS > 9 && (!best || best.hit || best.far < best.near + 2)) return solidLabel(ch, Object.assign({}, o, { fs: FS - 1 }));   // 空間太窄就縮小一級再找
+  if (!best) return '';
+  for (let a = -5; a <= 5; a++) { const x = best.cx + Math.cos(best.ang) * a / 11 * W, y = best.cy + Math.sin(best.ang) * a / 11 * W; o.avoid.push([x - W / 22 - 1, y - H / 2 - 1, x + W / 22 + 1, y + H / 2 + 1]); }   // 後面的標示會避開這裡
+  const deg = best.ang * 180 / Math.PI;
+  return `<text ${o.attr || ''} class="axl solid-lb" data-m="${best.near.toFixed(1)},${best.far.toFixed(1)},${best.hit}" transform="translate(${best.cx.toFixed(1)},${best.cy.toFixed(1)}) rotate(${deg.toFixed(1)})" y="4" text-anchor="middle" style="fill:${o.color};font-size:${FS}px;font-weight:900;paint-order:stroke;stroke:#14100d;stroke-width:4px;stroke-linejoin:round">${o.text}</text>`;
+}
+function candBoxes(ch, cands, xMax, yMax) { // 候選虛線字母圓圈占用的範圍
+  return Array.from(candsSVG(ch, cands, xMax, yMax).matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)).map(m => [+m[1] - 11, +m[2] - 11, +m[1] + 11, +m[2] + 11]);
+}
+
 /* =====================================================================
  *  5. 場景（每題的動畫畫面）
  *  每個場景提供 mount(畫面) 與 update(進度 0→1, 玩家答案)
@@ -1575,25 +1610,27 @@ function panScene(o) {
 function waterScene(o) {
   const ch = chart({ x: 44, y: 10, w: 300, h: 116, xMax: o.xMax, yMin: 0, yMax: 110, yStep: 25 });
   let s = ch.svg;
-  let lx = 112;
-  let leg = '';   // 圖例最後才畫，並加深色描邊，避免被曲線蓋住
-  o.pots.filter(pt => pt.line === 'pre').forEach(pt => { const t = `${pt.name}（實線）`; leg += `<text x="${lx}" y="22" class="axl" style="fill:${pt.color};paint-order:stroke;stroke:#14100d;stroke-width:4px;stroke-linejoin:round">${t}</text>`; lx += t.length * 10 + 14; });
+  let leg = '';   // 文字最後才畫，並加深色描邊，避免被曲線蓋住
+  const avoid = [[44, 10, 104, 26], [290, 112, 344, 126]].concat(candBoxes(ch, o.cands || [], o.xMax, 110));   // 座標軸名稱、字母圓圈
   if (o.target) { const x = ch.sx(o.target.t); s += `<line x1="${x}" x2="${x}" y1="10" y2="126" stroke="#ffc857" stroke-width="2" stroke-dasharray="5 4"/><text x="${x + 4}" y="36" class="axl" style="fill:#ffc857">${o.target.label}</text>`; }
   s += candsSVG(ch, o.cands || [], o.xMax, 110);
   if (o.guide) {   // 讀圖輔助：在固定時間畫一條直線，標出每條線升高了幾度
     const gt = o.guide.t, gx = ch.sx(gt);
     leg += `<line x1="${gx}" x2="${gx}" y1="12" y2="126" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="2 4"/>`
-      + `<text x="${gx > 200 ? gx - 4 : gx + 4}" y="121" text-anchor="${gx > 200 ? 'end' : 'start'}" class="axl" style="fill:#f4e6d4;paint-order:stroke;stroke:#14100d;stroke-width:4px">第 ${fT(gt)} 分鐘</text>`;   // 靠右時放左邊，避開「時間（分）」
+      + `<text x="${gx > 200 ? gx - 4 : gx + 4}" y="121" text-anchor="${gx > 200 ? 'end' : 'start'}" class="axl" style="fill:#f4e6d4;paint-order:stroke;stroke:#14100d;stroke-width:4px">第 ${fT(gt)} 分鐘</text>`;
+    avoid.push(gx > 200 ? [gx - 58, 109, gx, 126] : [gx, 109, gx + 58, 126]);   // 靠右時放左邊，避開「時間（分）」
     const lines = o.pots.filter(pt => pt.line === 'pre').map(pt => ({ fn: pt.fn, color: pt.color })).concat((o.cands || []).map(c => ({ fn: c.fn, color: c.color })));
     const tags = lines.map(l => { const T = l.fn(gt), rise = T - l.fn(0); return { color: l.color, y: ch.sy(T), T, rise }; })
       .filter(tg => tg.T < 99.5).sort((a, b) => a.y - b.y);
     for (let i = 1; i < tags.length; i++) tags[i].ty = Math.max(tags[i].y, (tags[i - 1].ty || tags[i - 1].y) + 13);
     tags.forEach(tg => {
       const ty = tg.ty || tg.y;
+      avoid.push([gx - 5, ty - 8, gx + 42, ty + 7]);
       leg += `<circle cx="${gx}" cy="${tg.y}" r="3.4" fill="${tg.color}" stroke="#14100d" stroke-width="1.2"/>`
         + `<text x="${gx + 7}" y="${ty + 4}" class="axl" style="fill:${tg.color};font-weight:900;paint-order:stroke;stroke:#14100d;stroke-width:4px;stroke-linejoin:round">+${Math.round(tg.rise)}℃</text>`;
     });
   }
+  o.pots.filter(pt => pt.line === 'pre').forEach(pt => { leg += solidLabel(ch, { text: `${pt.name}（實線）`, color: pt.color, fn: pt.fn, others: (o.cands || []).map(c => c.fn), xMax: o.xMax, box: [46, 11, 344, 125], avoid }); });
   o.pots.forEach((pt, i) => {
     if (pt.line === 'pre') s += `<polyline points="${ch.pts(sample(t => pt.fn(t), 0, o.xMax))}" fill="none" stroke="${pt.color}" stroke-width="3.2" stroke-linejoin="round"/>`;
     else if (pt.line === 'reveal') s += line('ln' + i, pt.color, 3.4);
@@ -1674,7 +1711,7 @@ function labScene(o) {
   const ch = chart({ x: 46, y: 12, w: 296, h: 176, xMax: o.xMax, yMin: o.yMin, yMax: o.yMax });
   let s = ch.svg + (ARTX('hotplate') ? `<image href="${ARTX('hotplate')}" x="56" y="32" width="44" height="61" opacity=".95"/>` : '') + `<text x="338" y="26" text-anchor="end" class="axl" style="fill:#ffc857">${o.title}</text>`;
   s += candsSVG(ch, o.cands || [], o.xMax, o.yMax);
-  (o.reveal || []).forEach((r, i) => { s += line('rv' + i, r.color, r.w || 3, r.dash) + `<text data-k="rt${i}" class="axl" text-anchor="end" opacity="0" style="fill:${r.color};font-size:11px"></text>`; });
+  (o.reveal || []).forEach((r, i) => { s += line('rv' + i, r.color, r.w || 3, r.dash); });
   s += `<polyline points="${ch.pts(o.data)}" fill="none" stroke="#ffc857" stroke-width="2" opacity=".75"/>`;
   const bk = o.beaker, BX = 64, BW = 80, BT = 226, BB = 306, BH = BB - BT - 4;   // 燒杯（只有「增加水量」題才畫）
   const lvY = v => BB - 3 - BH * Math.min(v, bk.cap) / bk.cap;
@@ -1689,6 +1726,13 @@ function labScene(o) {
     s += `<text x="${BX + BW + 5}" y="${BT - 6}" class="sh" style="font-size:9.5px">mL</text>`;
     s += `<text data-k="bv" x="196" y="252" class="lbl" style="font-size:17px;fill:#bfe3ff"></text><text data-k="bs" x="196" y="274" class="sh" style="font-size:12.5px"></text><text data-k="bs2" x="196" y="292" class="sh" style="font-size:12.5px"></text>`;
   }
+  const labelBox = [48, 13, 342, 186], lineAvoid = [[46, 12, 106, 28], [288, 174, 342, 188], [342 - o.title.length * 12, 14, 342, 30]].concat(ARTX('hotplate') ? [[56, 32, 100, 93]] : [], candBoxes(ch, o.cands || [], o.xMax, o.yMax));
+  const candFns = (o.cands || []).map(c => c.fn), diff2 = (f, g) => Math.abs(f(o.xMax) - g(o.xMax)) > 0.5;
+  if (o.solid) s += solidLabel(ch, { text: o.solid.text, color: '#ffc857', fn: o.solid.fn, others: candFns, xMax: o.xMax, box: labelBox, avoid: lineAvoid });
+  (o.reveal || []).forEach((r, i) => {   // 揭曉後才出現的線名，同樣緊貼自己的線
+    const others = candFns.concat(o.solid ? [o.solid.fn] : [], o.reveal.map(q => q.fn)).filter(f => f !== r.fn && diff2(f, r.fn));
+    s += solidLabel(ch, { text: r.label, color: r.color, fn: r.fn, others, xMax: o.xMax, box: labelBox, avoid: lineAvoid, attr: `data-k="rt${i}" opacity="0"` });
+  });
   s += o.data.map(d => `<circle cx="${ch.sx(d[0]).toFixed(1)}" cy="${ch.sy(d[1]).toFixed(1)}" r="4.5" fill="#ffc857" stroke="#1b1511" stroke-width="1.5"/>`).join('');
   const R = {};
   return {
@@ -1701,8 +1745,7 @@ function labScene(o) {
       (o.reveal || []).forEach((r, i) => {
         const e = endPt(r.fn, o.xMax, o.yMax), tEnd = pc * e[0];
         R.rv[i].setAttribute('points', pc > 0 ? ch.pts(sample(r.fn, 0, tEnd, 40)) : '');
-        const tx = R.rt[i]; tx.textContent = r.label;
-        tx.setAttribute('x', ch.sx(e[0]) - (o.cands && o.cands.length ? 26 : 4)); tx.setAttribute('y', clamp(ch.sy(e[1]) + (r.dy || -6), 40, 180));   // 有字母圓圈時往左讓開
+        const tx = R.rt[i]; if (!tx) return;
         tx.setAttribute('opacity', pc >= 1 ? 1 : 0);
       });
       if (bk) {
@@ -1712,7 +1755,7 @@ function labScene(o) {
         R.pour.setAttribute('y2', y.toFixed(1)); R.pour.setAttribute('opacity', p > 0 && p < 0.34 ? 0.85 : 0);
         R.hpl.setAttribute('fill', pc > 0 && pc < 1 ? '#ff6a3d' : '#5a4a3e');
         R.bv.textContent = `水 ${Math.round(vol)} g ≈ ${Math.round(vol)} mL`;
-        R.bs.textContent = p <= 0 ? `原本 ${bk.m} g，要加到 ${bk.m2} g` : (p < 0.34 ? '加水中…' : (pc < 1 ? '水量變 2 倍，開始加熱…' : `水量變 2 倍（${bk.m} → ${bk.m2} mL）`));
+        R.bs.textContent = p <= 0 ? `原本 ${bk.m} g，要加到 ${bk.m2} g` : (p < 0.34 ? '加水中…' : (pc < 1 ? '水量變 2 倍，開始加熱…' : `水量加倍：${bk.m} → ${bk.m2} mL`));
         R.bs2.textContent = p <= 0 ? '加熱器和加熱時間都不變' : (pc >= 1 ? '同樣時間只升高一半的溫度' : '');
       }
     }
@@ -2004,8 +2047,8 @@ GEN.lab = L => {
       const cands = shuffle([{ f: 2, id: 'fast' }, { f: 0.5, id: 'ok' }, { f: 0.25, id: 'slow' }]).map((c, i) => ({ label: letters[i], color: cols[i], id: c.id, fn: t => T0 + c.f * P * t / (m * S) }));
       const okL = cands.find(c => c.id === 'ok').label;
       Object.assign(v, { m2 });
-      const sc = labScene({ xMax: tEnd, yMin, yMax, data, title: `${M(mat).name}・原本 ${m} g（實線）`, cands, beaker: water ? { m, m2, cap: SC.labBeakerCap } : null,
-        reveal: [{ fn: t => T0 + P * t / (m2 * S), color: '#4fd18b', w: 3.5, label: `${m2} g 的實際曲線`, dy: 16 }] });
+      const sc = labScene({ xMax: tEnd, yMin, yMax, data, title: M(mat).name, solid: { text: `原本 ${m} g（實線）`, fn: t => T0 + P * t / (m * S) }, cands, beaker: water ? { m, m2, cap: SC.labBeakerCap } : null,
+        reveal: [{ fn: t => T0 + P * t / (m2 * S), color: '#4fd18b', w: 3.5, label: `${m2} g（實際）` }] });
       return Q(Object.assign({ sub: type }, sc, { tag: 'M3', prompt: tpl(water ? TX.doubleWater.prompt : TX.doubleMass.prompt, v), extra: dataTable(data), hint: TX.doubleMass.hint, right: TX.doubleMass.right, wrong: TX.doubleMass.wrong,
         options: letters.map(l => ({ value: l, label: `虛線 ${l}` })), answer: okL, cols: 3, dur: water ? 3600 : 2400,
         detail: `${m} g：${tEnd} 分鐘升高約 ${fT(smp.dT)}℃；${m2} g：只升高約 ${fT(smp.dT / 2)}℃` }));
