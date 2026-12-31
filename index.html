@@ -135,13 +135,6 @@ body.has-key #scr-home .home-top+.hero{margin-top:0}
 .stage.bg-coffee{background-image:linear-gradient(180deg,rgba(27,21,17,.4),rgba(27,21,17,.55)),var(--bg-coffee,none)}
 .stage.bg-lab{background-image:linear-gradient(180deg,rgba(20,16,13,.62),rgba(20,16,13,.5)),var(--bg-lab,none)}
 .stage.bg-exam{background-image:linear-gradient(180deg,rgba(27,21,17,.35),rgba(27,21,17,.55)),var(--bg-exam,none)}
-.hat{position:relative;width:46px;height:46px;border-radius:50%;background:rgba(20,15,11,.42);border:1px solid rgba(255,226,190,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;transition:transform .15s,background .2s;touch-action:none}
-.hat.small{width:42px;height:42px;background:var(--panel2);border-color:var(--line)}
-.hat-ic{width:23px;height:23px;fill:none;stroke:#f3e2cc;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;opacity:.9}
-.hat-ring{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg);pointer-events:none}
-.hat-ring circle{fill:none;stroke:var(--accent2);stroke-width:3;stroke-linecap:round;stroke-dasharray:138.2;stroke-dashoffset:138.2;opacity:0}
-.hat.pressing{transform:scale(.94);background:rgba(58,34,20,.7)}
-.hat.pressing .hat-ring circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1.8s linear}
 .hero{text-align:center}
 .hero-art{max-width:320px;margin:-6px auto 0}
 .hero-art svg{width:100%;height:auto;display:block}
@@ -502,8 +495,6 @@ input[type=range]{touch-action:none}
   .stp{min-height:54px;font-size:1rem}
   .al-ctl .stp{min-height:52px}
   .fair-row{min-height:62px}
-  .hat{width:54px;height:54px}.hat.small{width:50px;height:50px}
-  .hat-ic{width:26px;height:26px}
   .pill{padding:8px 14px;font-size:1rem}
   .tb-level{font-size:1.12rem}
   .av{width:62px;height:62px}.av.lg{width:78px;height:78px}
@@ -552,7 +543,7 @@ input[type=range]{touch-action:none}
 
   <!-- ===== 首頁 ===== -->
   <section class="screen active" id="scr-home">
-    <div class="home-top"><button class="pill snd-btn home-snd" id="sndHome" aria-label="聲音設定">聲音</button><button class="hat" id="hatHome" aria-label="教師模式（長按 2 秒）"><svg class="hat-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 9.2 12 4.6l10.2 4.6L12 13.8z"/><path d="M6 11.6v4.2c0 1.7 2.7 3.1 6 3.1s6-1.4 6-3.1v-4.2"/><path d="M22.2 9.2v5.6"/><circle cx="22.2" cy="16" r="1.1"/></svg><svg class="hat-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg></button></div>
+    <div class="home-top"><button class="pill snd-btn home-snd" id="sndHome" aria-label="聲音設定">聲音</button></div>
     <div class="hero">
       <div class="hero-art" id="heroArt"></div>
       <div class="kicker">比熱與熱量・收尾挑戰</div>
@@ -605,7 +596,7 @@ input[type=range]{touch-action:none}
     <header class="topbar">
       <a class="hub-btn tb-hub" id="hubGame" href="#" aria-label="返回理化實驗基地">實驗基地</a>
       <div><div class="tb-level" id="tbLevel"></div><div class="dots" id="tbDots"></div></div>
-      <div class="tb-right"><div class="pill combo" id="tbCombo"></div><div class="pill" id="tbScore"></div><button class="pill snd-btn" id="sndGame" aria-label="聲音設定">聲音</button><button class="hat small" id="hatGame" aria-label="教師模式（長按 2 秒）"><svg class="hat-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 9.2 12 4.6l10.2 4.6L12 13.8z"/><path d="M6 11.6v4.2c0 1.7 2.7 3.1 6 3.1s6-1.4 6-3.1v-4.2"/><path d="M22.2 9.2v5.6"/><circle cx="22.2" cy="16" r="1.1"/></svg><svg class="hat-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg></button></div>
+      <div class="tb-right"><div class="pill combo" id="tbCombo"></div><div class="pill" id="tbScore"></div><button class="pill snd-btn" id="sndGame" aria-label="聲音設定">聲音</button></div>
     </header>
     <div class="game-grid">
       <div class="stage" id="stage"></div>
@@ -773,7 +764,7 @@ const CONFIG = {
       'ΔT 是「末溫 − 初溫」的溫度變化，不是末溫本身。'] }
   },
 
-  /* 教師模式預設值（教師模式中修改後會記在這台裝置） */
+  /* 遊戲預設值 */
   defaults: { levelCount: 5, difficulty: 'normal', showHints: true, lossRate: 0.10, sfxOn: true, musicOn: true },   // sfxOn／musicOn：學生裝置第一次開啟時，音效與音樂預設開或關
   difficulty: {
     easy:   { name: '簡單', noise: 0,    noLoss: true,  showCalc: true,  allocItems: 2 },
@@ -1095,7 +1086,7 @@ const Store = {
   del(k) { try { window.localStorage.removeItem('heatKitchen.' + k); } catch (e) {} }
 };
 function loadSettings() {
-  const s = Object.assign({}, CONFIG.defaults, Store.get('settings', {}) || {});
+  const s = Object.assign({}, CONFIG.defaults);
   if (!CONFIG.levelSets[s.levelCount]) s.levelCount = CONFIG.defaults.levelCount;
   if (!CONFIG.difficulty[s.difficulty]) s.difficulty = CONFIG.defaults.difficulty;
   s.lossRate = clamp(Number(s.lossRate) || 0, 0, 0.3);
@@ -2823,46 +2814,6 @@ function downloadText(name, text) {
 }
 
 /* =====================================================================
- *  9. 教師模式（網址加 #teacher，或長按右上角學士帽圖示 2 秒）
- * ===================================================================== */
-function openTeacher() {
-  const s = Object.assign({}, settings);
-  const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(s[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  showModal({
-    title: '教師模式',
-    html: `<div class="tset"><label>每局關卡數</label>${seg('levelCount', [[3, '3 關'], [4, '4 關'], [5, '5 關']])}<small>3 關＝熱鍋站、泡麵 vs 大鍋湯、樣品鑑定；4 關再加咖啡吧；5 關全部（約 10 分鐘）</small></div>
-<div class="tset"><label>難度</label>${seg('difficulty', Object.entries(CONFIG.difficulty).map(([k, d]) => [k, d.name]))}<small>簡單：不計散熱、數據無誤差｜標準：少量散熱與誤差｜挑戰：誤差較大、不給熱量計算、分配題 3 樣食材</small></div>
-<div class="tset"><label>答錯時顯示迷思提示與「提示」按鈕</label>${seg('showHints', [[true, '顯示'], [false, '關閉']])}<small>關閉時，答錯仍會顯示正確答案與原因</small></div>
-<div class="tset"><label>學生裝置的預設音效</label>${seg('sfxOn', [[true, '開'], [false, '關']])}</div>
-<div class="tset"><label>學生裝置的預設背景音樂</label>${seg('musicOn', [[true, '開'], [false, '關']])}<small>只影響還沒自己調過「聲音」的裝置；學生仍可隨時開關</small></div>
-<div class="tset"><label>熱損耗（散到空氣的比例）：<span id="lossV">${Math.round(s.lossRate * 100)}%</span></label><input type="range" id="lossR" min="0" max="20" step="5" value="${Math.round(s.lossRate * 100)}"><small>簡單難度一律不計散熱</small></div>
-<p class="muted" style="font-size:.88rem">設定會記在這台裝置；如果瀏覽器擋住儲存，只在這次開啟期間有效。題目文字與數值請直接修改 HTML 檔開頭的 CONFIG 設定區。</p>`,
-    onOpen: m => {
-      m.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-        g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-        const key = g.dataset.key, v = b.dataset.v;
-        s[key] = key === 'levelCount' ? Number(v) : (['showHints', 'sfxOn', 'musicOn'].includes(key) ? v === 'true' : v);
-      })));
-      const r = m.querySelector('#lossR'); r.addEventListener('input', () => { s.lossRate = Number(r.value) / 100; m.querySelector('#lossV').textContent = r.value + '%'; });
-    },
-    buttons: [
-      { label: '套用並回首頁', primary: true, onClick: () => { settings = s; const saved = Store.set('settings', settings); Sound.resetToDefaults(); updateSoundBtns(); toast(saved ? '設定已儲存' : '設定已套用（這台裝置無法長期儲存）'); renderHome(); show('scr-home'); } },
-      { label: '清除最高分', onClick: () => { Store.del('best'); Store.del('stars'); toast('已清除這台裝置的最高分'); renderHome(); return false; } },
-      { label: '取消' }
-    ]
-  });
-  try { if (location.hash === '#teacher') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-}
-function bindHat(el) {
-  let tmr = null;
-  const cancel = () => { if (tmr) { clearTimeout(tmr); tmr = null; } el.classList.remove('pressing'); };
-  el.addEventListener('pointerdown', () => { cancel(); void el.offsetWidth; el.classList.add('pressing'); tmr = setTimeout(() => { tmr = null; el.classList.remove('pressing'); openTeacher(); }, 1800); });
-  el.addEventListener('click', () => { if (!el.classList.contains('pressing') && !$('#modalBg').classList.contains('show')) toast('老師請長按 2 秒開啟教師模式'); });
-  el.addEventListener('pointerup', cancel); el.addEventListener('pointerleave', cancel); el.addEventListener('pointercancel', cancel);
-  el.addEventListener('contextmenu', e => e.preventDefault());
-}
-
-/* =====================================================================
  *  10. 啟動
  * ===================================================================== */
 function heroSVG() {
@@ -2928,7 +2879,6 @@ function init() {
   $('#btnHint').addEventListener('click', () => { if (G.cur && !G.busy) showModal({ title: '主廚小提示', html: `<div class="chef"><div class="av lg" id="avHint"></div><div class="bubble">${G.cur.hint || '題目裡哪些條件一樣？哪些不一樣？不一樣的那個會造成什麼影響？'}</div></div>`, onOpen: m => setAv(m.querySelector('#avHint'), 'hint') }); });
   $('#modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalBg').classList.contains('show')) closeModal(); });
-  bindHat($('#hatHome')); bindHat($('#hatGame'));
   document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', openSound)); updateSoundBtns();
   // 介面音效：用事件委派，所有按鈕都有點擊聲
   document.addEventListener('click', e => {
@@ -2943,8 +2893,6 @@ function init() {
   }, true);
   let lastTick = 0;
   document.addEventListener('input', e => { if (e.target.type === 'range' && performance.now() - lastTick > 55) { lastTick = performance.now(); Sound.play('tick'); } }, true);
-  const checkHash = () => { if (location.hash === '#teacher') openTeacher(); };
-  window.addEventListener('hashchange', checkHash); checkHash();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 </script>
